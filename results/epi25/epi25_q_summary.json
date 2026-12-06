@@ -1,0 +1,96 @@
+{
+  "calibration": [
+    {
+      "group": "DEE",
+      "n_genes": 16628,
+      "phi_c": 20.7425,
+      "tau0": 0.025,
+      "n_strata": 7,
+      "elapsed_sec": 77.8
+    },
+    {
+      "group": "EPI",
+      "n_genes": 17191,
+      "phi_c": 19.5957,
+      "tau0": 0.025,
+      "n_strata": 4,
+      "elapsed_sec": 95.5
+    },
+    {
+      "group": "GGE",
+      "n_genes": 16757,
+      "phi_c": 98.1826,
+      "tau0": 0.025,
+      "n_strata": 6,
+      "elapsed_sec": 85.7
+    },
+    {
+      "group": "NAFE",
+      "n_genes": 16889,
+      "phi_c": 14.593,
+      "tau0": 0.025,
+      "n_strata": 4,
+      "elapsed_sec": 87.7
+    }
+  ],
+  "benchmark": {
+    "trait": "Epi25_All",
+    "n_unique_genes_tested": 17190,
+    "n_unique_flat_ge2": 45,
+    "n_unique_mono_ge2": 48,
+    "n_unique_quat_ge2": 49,
+    "n_rescued_vs_flat": 5,
+    "n_rescued_vs_mono": 2,
+    "n_striking_beyond_mono_ge1_5": 4,
+    "n_q1_hetero_beyond_mono": 0,
+    "n_q2_homomer_beyond_mono": 3,
+    "n_q3_dnarna_beyond_mono": 1,
+    "n_q4_pae_beyond_mono": 0,
+    "rescued_vs_mono_genes": [
+      "DHDDS",
+      "MINDY2"
+    ],
+    "top_beyond_mono_genes": [
+      "DAPK3",
+      "CPSF1",
+      "PGC",
+      "CDAN1"
+    ]
+  },
+  "perm_null": {
+    "cohort": "Epi25_EPI",
+    "n_genes_permuted": 15669,
+    "n_genes_with_exp_or_afm_iface": 7053,
+    "perm_med_mono_cond": -0.0261,
+    "perm_med_quat_cond": -0.0384,
+    "perm_med_quat_beyond_mono": -0.0387,
+    "perm_p99_quat_cond": 0.3044,
+    "perm_p99_quat_beyond_mono": 0.2736,
+    "perm_max_quat_cond": 2.1627,
+    "perm_max_quat_beyond_mono": 1.377,
+    "perm_n_mono_cond_ge2": 1,
+    "perm_n_quat_cond_ge2": 1,
+    "perm_n_quat_beyond_mono_ge2": 0,
+    "perm_n_iface_beyond_mono_ge2": 0,
+    "perm_fpr_mono_cond_ge2": 6.4e-05,
+    "perm_fpr_quat_cond_ge2": 6.4e-05,
+    "perm_fpr_quat_beyond_mono_ge2": 0.0,
+    "perm_fpr_iface_beyond_mono_ge2": 0.0
+  },
+  "ppi_perm_null": {
+    "cohort": "Epi25_EPI",
+    "n_ppi_complexes_permuted": 6246,
+    "perm_med_ppi_cond_m7": -0.1131,
+    "perm_p99_ppi_cond_m7": 0.4533,
+    "perm_max_ppi_cond_m7": 1.5472,
+    "perm_n_ppi_ge2": 0,
+    "perm_n_ppi_bm_ge2": 0,
+    "perm_n_ppi_synergy_ge2": 0,
+    "perm_fpr_ppi_ge2": 0.0,
+    "perm_fpr_ppi_bm_ge2": 0.0
+  },
+  "n_ppi_tested": 6246,
+  "n_ppi_sig_ge2": 1,
+  "n_ppi_beyond_mono_ge2": 0,
+  "n_ppi_synergistic_ge2": 1
+}

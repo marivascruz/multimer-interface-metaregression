@@ -1,0 +1,20 @@
+{
+  "n_human_pdb_queried": 8824,
+  "n_proteins_with_any_exp_interface": 7138,
+  "n_proteins_heteromer_ppi": 5584,
+  "n_proteins_homomer_assembly": 3456,
+  "n_proteins_dna_interface": 614,
+  "n_proteins_rna_interface": 697,
+  "n_proteins_peptide_interface": 728,
+  "n_unique_hetero_ppi_pairs": 9487,
+  "n_total_hetero_interface_residues": 339692,
+  "n_total_homomer_interface_residues": 190384,
+  "n_total_dna_interface_residues": 14524,
+  "n_total_rna_interface_residues": 25458,
+  "pdbekb_status_counts": {
+    "ok": 7087,
+    "404": 1737,
+    "empty": 0
+  },
+  "elapsed_sec": 168.7
+}

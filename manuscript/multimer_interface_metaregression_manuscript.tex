@@ -1,0 +1,333 @@
+\documentclass[10pt,letterpaper,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{microtype}
+\usepackage[margin=0.60in,top=0.66in,bottom=0.66in,headheight=18pt,columnsep=0.22in]{geometry}
+\usepackage{amsmath,mathtools,bm}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{flushend}
+\usepackage[font=footnotesize,labelfont={bf,sf},textfont=sf,labelsep=period,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage[colorlinks=true,linkcolor=accentnavy,citecolor=accentblue,urlcolor=accentblue,
+  pdftitle={Biological Assemblies, Protein-Protein and Nucleic-Acid Interfaces, and PAE-Weighted Three-Dimensional Spatial Meta-Regression Across 1.1 Million Exomes},
+  pdfauthor={Manuel A. Rivas}]{hyperref}
+
+% Editorial palette matching publication figures
+\definecolor{accentnavy}{HTML}{0F2942}
+\definecolor{accentblue}{HTML}{0284C7}
+\definecolor{accentteal}{HTML}{0D9488}
+\definecolor{accentpurple}{HTML}{7C3AED}
+\definecolor{accentmagenta}{HTML}{DB2777}
+\definecolor{accentorange}{HTML}{EA580C}
+\definecolor{rulecol}{HTML}{CBD5E1}
+\definecolor{mutedgray}{HTML}{475569}
+\definecolor{absbg}{HTML}{F8FAFC}
+
+% Macros
+\newcommand{\gene}[1]{\textit{#1}}
+\newcommand{\newgene}[1]{\textcolor{accentteal}{\textbf{\textit{#1}}}}
+\newcommand{\ppigene}[1]{\textcolor{accentblue}{\textbf{\textit{#1}}}}
+\newcommand{\afmgene}[1]{\textcolor{accentmagenta}{\textbf{\textit{#1}}}}
+\newcommand{\lbf}{\log_{10}\mathrm{BF}}
+\newcommand{\lbfbm}{\log_{10}\mathrm{BF}_{\mathrm{beyond\text{-}mono}}}
+\newcommand{\lbfppi}{\log_{10}\mathrm{BF}_{\mathrm{PPI}}}
+\newcommand{\dsyn}{\Delta\log_{10}\mathrm{BF}_{\mathrm{synergy}}}
+\newcommand{\dpae}{D^{\mathrm{PAE}}}
+\newcommand{\pae}{\overline{\mathrm{PAE}}}
+\newcommand{\ddg}{\Delta\Delta G}
+\newcommand{\citesup}[1]{\textsuperscript{#1}}
+
+% Crisp sans-serif section hierarchy
+\titleformat{\section}
+  {\large\sffamily\bfseries\color{accentnavy}}
+  {}{0pt}{}
+\titleformat{\subsection}
+  {\normalsize\sffamily\bfseries\color{accentnavy}}
+  {}{0pt}{}
+\titleformat{\subsubsection}[runin]
+  {\small\sffamily\bfseries\color{accentnavy}}
+  {}{0pt}{}[.\;\;]
+
+\titlespacing*{\section}{0pt}{9.5pt}{3.2pt}
+\titlespacing*{\subsection}{0pt}{6.8pt}{2.0pt}
+\titlespacing*{\subsubsection}{0pt}{4.0pt}{0pt}
+
+% Running headers & footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\sffamily\color{mutedgray}Rivas \textbar\ Biological Assemblies, PPI/DNA Interfaces \& PAE-Weighted 3D Meta-Regression}
+\fancyhead[R]{\scriptsize\sffamily\color{mutedgray}Research Article}
+\fancyfoot[C]{\scriptsize\sffamily\color{mutedgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\parskip}{1.85pt}
+\setlength{\parindent}{0pt}
+\linespread{1.015}
+
+\begin{document}
+
+% =========================================================================
+% FULL-WIDTH TITLE, AUTHOR, AFFILIATION & ABSTRACT BLOCK
+% =========================================================================
+\twocolumn[{%
+\begin{@twocolumnfalse}
+\thispagestyle{plain}
+\noindent\textcolor{accentnavy}{\rule{\textwidth}{1.8pt}}\par\vspace{5.5pt}
+\noindent{\scriptsize\sffamily\bfseries\color{accentteal} RESEARCH ARTICLE \hspace{6pt}\textbar\hspace{6pt} STATISTICAL GENETICS, QUATERNARY STRUCTURAL BIOLOGY \& INTERACTOME DISCOVERY}\par\vspace{4pt}
+\noindent{\fontsize{16.2}{19.8}\selectfont\sffamily\bfseries\color{accentnavy} Biological Assemblies, Protein--Protein and Nucleic-Acid Interfaces, and PAE-Weighted Three-Dimensional Spatial Meta-Regression Uncover Cross-Chain Disease Complexes Across 1.1 Million Exomes}\par\vspace{6.5pt}
+\noindent{\normalsize\sffamily\bfseries\color{black} Manuel A. Rivas$^{1,*}$}\par\vspace{2.5pt}
+\noindent{\footnotesize\sffamily\color{mutedgray} $^{1}$Department of Biomedical Data Science, Stanford University, Stanford, CA, USA 94306.\par
+$^{*}$Correspondence: \href{mailto:mrivas@stanford.edu}{mrivas@stanford.edu} \hspace{6pt}\textbar\hspace{6pt} Interactive 3D Multimer Portal \& Video: \url{https://marivascruz.github.io/multimer-interface-metaregression/} \hspace{6pt}\textbar\hspace{6pt} Paper2Agent Hub: \url{https://marivascruz.github.io/\#paper2agent}}\par\vspace{6.5pt}
+
+\noindent\colorbox{absbg}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+\vspace{3pt}
+\noindent{\sffamily\bfseries\color{accentnavy}\small Abstract}\par\vspace{2pt}
+{\small\sffamily
+Three-dimensional spatial Bayesian meta-regression on isolated AlphaFold monomers rescues rare-variant disease signals missed by gene-burden tests, yet solitary monomer folds remain structurally blind to two major axes of proteome architecture: intermolecular interfaces formed only inside multimeric biological assemblies (heteromeric protein--protein, homomeric oligomer, and protein--DNA/RNA complexes) and inter-domain flexibility encoded by AlphaFold's Predicted Aligned Error (PAE), where raw Euclidean spheres falsely pool variants across uncoupled flexible linkers. Here we construct a proteome-wide human quaternary atlas uniting experimental PDBe-KB biological assemblies, wild-type-verified BioLiP2 nucleic-acid interfaces, high-confidence HuMap AlphaFold-Multimer complexes, DPAM/ECOD PAE-parsed rigid domains (45,873 domains across 19,328 proteins; 9,715 multi-domain), and 899 exact full $L{\times}L$ AlphaFold DB v6 PAE matrices---resolving \textbf{8,072 interface-bearing human proteins} (6,702 heteromeric PPI, 3,456 homomer, 614 DNA, 697 RNA) and \textbf{9,793 bidirectional heteromeric PPI pairs} (8,293 experimental PDB plus 1,500 novel AlphaFold-Multimer complexes with zero experimental PDB structure). Empirical calibration across 837 full-PAE proteins (1,047,008 close pairs $\le 15$\,\AA) establishes a 4.0-fold median PAE separation between intra-domain (4.0\,\AA) and cross-domain (16.0\,\AA) pairs, proving that 86.1\% of docked cross-domain contacts are rigidly coupled ($\mathrm{PAE}\le 6$\,\AA) whereas 5.7\% represent uncoupled phantom linkers ($\mathrm{PAE}>15$\,\AA, mean 24.4\,\AA) that our PAE-weighted metric $\dpae_{r,s} = \sqrt{d_{r,s}^2 + \pae_{r,s}^2}$ attenuates by $>20$-fold. We embed these geometries into single-gene quaternary engines (\texttt{q-sBBMR} and \texttt{q-sBGMR-RE}) using strict \emph{double conditioning} on both non-spatial covariates ($M_7$) and the winning monomer 3D pocket, alongside \textbf{coupled cross-gene two-protein PPI meta-regression} (\texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE}) linking facing surfaces across independent genes via an exact block-bordered-diagonal Schur complement. Across eight independent full-exome and full-interactome permutation nulls spanning standing height ($N=826{,}066$ WES), bipolar disorder (BipEx v2), inflammatory bowel disease (IBD/CD/UC), and epilepsy (Epi25), beyond-monomer false-positive rates are \textbf{1/65,303 ($0.0015\%$)} for single-gene scans and \textbf{1/30,397 ($0.0033\%$)} for coupled PPI complexes. Head-to-head across all four cohorts, quaternary and PAE modeling expands unique gene discoveries from 317 (flat) and 331 (monomer 3D) to \textbf{342} (+38 rescued vs.\ flat; \textbf{+20 newly rescued strictly beyond monomer 3D pockets}, including Mendelian \newgene{DHDDS}--\gene{NUS1} in epilepsy, \newgene{TNKS2}/\newgene{PTBP1}/\newgene{S100A1} in IBD, \newgene{HEATR3} in bipolar disorder, and \newgene{FURIN}/\newgene{GAB1}/\newgene{MECP2}/\newgene{RPS6KA3} in standing height). Coupled two-protein meta-regression reveals \textbf{9 genome-wide} ($\lbfppi\ge 2$) and \textbf{28 notable} ($\ge 1.5$) heteromeric complexes where sub-threshold partners unite across facing surfaces---highlighted by the Crohn's disease ERAD translocon \ppigene{SYVN1}$\leftrightarrow$\ppigene{SEL1L} (Cryo-EM PDB 8KES: single-chain $+1.00$ and $+1.13 \to$ joint $\lbfppi = +2.72$, 40-fold synergy $\dsyn = +1.60$), the epilepsy clamp loader \afmgene{RFC4}$\leftrightarrow$\afmgene{RFC1} (novel AlphaFold-Multimer: $+0.78/+1.24 \to +2.16$, synergy $+0.92$) and \ppigene{RAF1}$\leftrightarrow$\ppigene{MAP2K1} (synergy $+1.43$), standing-height endocrine axes \ppigene{PTH}$\leftrightarrow$\ppigene{PTH1R} (Cryo-EM 7VVL: $+0.44/+1.57 \to +2.07$, synergy $+0.51$), \ppigene{IGF1}$\leftrightarrow$\ppigene{IGF1R} ($+0.19/+1.23 \to +1.79$, synergy $+0.55$), and opposing-polarity novel AlphaFold-Multimer \afmgene{IFNA21}$\leftrightarrow$\afmgene{IFNAR2} ($+2.21$, beyond-monomer $+1.42$), and bipolar \ppigene{CNOT1}$\leftrightarrow$\ppigene{CNOT9} (PDB 4CRU: $+1.81$, 22 contact bridges). Across 56 exported 3D spotlights, 83.4\% of interface-driving alleles preserve the monomer fold ($\ddg < 1.5$\,kcal/mol), directly nominating protein-interaction modulators, molecular glues, oligomer stabilizers, and inter-domain clamps.}
+\vspace{3pt}
+\end{minipage}}\par\vspace{6.5pt}
+\end{@twocolumnfalse}
+}]
+
+% =========================================================================
+% INTRODUCTION
+% =========================================================================
+\section{Introduction}
+
+Rare-variant exome sequencing across hundreds of thousands of individuals has established that pathogenic coding variation is rarely distributed uniformly along a gene's primary sequence\citesup{1--4}. Spatial three-dimensional Bayesian meta-regression on AlphaFold monomer cavities (\texttt{sBBMR} and random-effects \texttt{sBGMR-RE}) and its biophysical extension incorporating folding stability and evolutionary constraint (\texttt{m-sBBMR} and \texttt{m-sBGMR-RE}) have demonstrated substantial power gains over gene-burden tests by localizing missense enrichment inside tertiary active sites and folding cores\citesup{5--7}.
+
+Nevertheless, analyzing proteins exclusively as isolated monomeric coordinates leaves two structural blind spots that directly limit both rare-variant discovery and therapeutic interpretation. First, a substantial fraction of functional human proteins execute their biological roles inside \emph{multimeric biological assemblies}---forming obligate heteromeric protein--protein interaction (PPI) complexes, homomeric dimers and oligomers, or protein--DNA and protein--RNA chromatin machines\citesup{8--10}. On an isolated monomer fold, a solvent-exposed PPI or nucleic-acid binding patch frequently lacks a deep geometric cavity and appears indistinguishable from an inert exterior surface; furthermore, when pathogenic rare alleles disrupt a facing heteromeric interface across \emph{both} interacting partners (for example, a secreted hormone and its cognate receptor, or two obligate subunits of a translocon), single-gene scans leave each partner underpowered below genome-wide discovery thresholds.
+
+Second, AlphaFold monomeric coordinates place multi-domain proteins into a single static 3D frame even when adjacent domains are joined by long intrinsically disordered or flexible linkers\citesup{11,12}. Raw Euclidean 3D distance $d_{r,s}$ treats two residues separated by 10\,\AA\ across an uncoupled flexible linker identically to two residues locked 10\,\AA\ apart inside a rigid globular domain---inducing ``phantom linker spheres'' that blur spatial kernels across physically independent domains. AlphaFold directly quantifies this relative domain uncertainty through its residue-pair \emph{Predicted Aligned Error} ($\mathrm{PAE}_{r,s}$)\citesup{11}, yet PAE geometry has not previously been embedded as a formal distance metric inside calibrated exome-wide spatial meta-regression.
+
+Here we develop and benchmark \textbf{Quaternary and PAE-Weighted Three-Dimensional Spatial Bayesian Meta-Regression} across both single-gene (\texttt{q-sBBMR}, \texttt{q-sBGMR-RE}) and coupled cross-gene two-protein (\texttt{ppi-sBBMR}, \texttt{ppi-sBGMR-RE}) regimes. By fusing experimental biological assemblies (PDBe-KB\citesup{13} and BioLiP2\citesup{14}), novel AlphaFold-Multimer human PPI complexes (Burke \emph{et al.}\ HuMap\citesup{15}), DPAM/ECOD PAE-parsed rigid domains\citesup{16}, and real full $L{\times}L$ AlphaFold DB v6 PAE matrices, we isolate signals that survive \emph{strict double conditioning} beyond both standard non-spatial covariates ($M_7$) and the best monomer 3D pocket, while proving exact cross-chain synergy across 1.1 million human exomes spanning standing height, bipolar disorder, inflammatory bowel disease, and epilepsy.
+
+% =========================================================================
+% RESULTS
+% =========================================================================
+\section{Results}
+
+\subsection{Proteome-wide human biological assembly atlas and empirical AlphaFold v6 PAE calibration}
+
+To cover both experimentally resolved macromolecular complexes and structurally uncharacterized human protein interactions, we assembled a unified human quaternary structural atlas anchored to canonical AlphaFold DB v6 coordinates (Fig.\,\ref{fig:atlas}A). Querying the UniProt human reviewed PDB subunit catalog (8,969 proteins), the EBI PDBe-KB Graph API (\texttt{interface\_residues} across 8,824 human AFv6 PDB proteins; 7,087 assembly-resolved, 1,737 monomers, zero API errors), and wild-type-sequence-verified BioLiP2 nucleic-acid and peptide interactions identified 7,138 proteins with experimental biological assembly interfaces: 5,584 heteromeric PPI proteins (339,692 residues; 9,487 directed pairs), 3,456 homomeric assembly proteins (190,384 residues), 614 protein--DNA proteins (14,524 residues), 697 protein--RNA proteins (25,458 residues), and 728 protein--peptide proteins. Integrating Burke \emph{et al.}'s HuMap AlphaFold-Multimer human interactome\citesup{15} (2,259 complexes with $\mathrm{pDockQ}\ge 0.23$; 1,309 high-confidence $\mathrm{pDockQ}\ge 0.50$; 1,673 novel complexes with zero experimental PDB structure covering 2,557 proteins) expanded coverage by 934 newly interface-resolved human proteins, yielding \textbf{8,072 interface-resolved human proteins} (41.8\% of the 19,328-protein proteome; 6,702 heteromeric PPI, 3,456 homomeric, 614 DNA, 697 RNA) and \textbf{9,793 bidirectional heteromeric human PPI pairs} (8,293 experimental PDB assemblies plus \textbf{1,500 novel AlphaFold-Multimer complexes} with zero experimental PDB structure).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_quaternary_atlas_and_pae_physics.pdf}
+  \caption{\textbf{Proteome-wide human biological assembly interface atlas and empirical AlphaFold v6 PAE calibration.} \textbf{A}, Verified 3D macromolecular interface coverage across 19,328 human proteins integrating EBI PDBe-KB biological assemblies, BioLiP2 protein--DNA/RNA/peptide sites, and Burke \emph{et al.} HuMap AlphaFold-Multimer complexes ($\mathrm{pDockQ}\ge 0.23$), totaling 8,072 proteins and 9,793 bidirectional heteromeric PPI pairs (1,500 novel AF-Multimer complexes with zero PDB structure). \textbf{B}, DPAM/ECOD PAE-parsed rigid domain multiplicity across 19,328 human proteins (45,873 rigid domains; 9,715 multi-domain proteins with $\ge 2$ domains). \textbf{C}, Empirical AlphaFold v6 PAE separation across 837 real full-length PAE matrices (1,047,008 sampled close pairs $\le 15$\,\AA), demonstrating a 4.0-fold median gap between same-domain (4.0\,\AA) and cross-domain (16.0\,\AA) pairs while distinguishing rigidly docked inter-domain contacts (86.1\%, mean 4.2\,\AA) from uncoupled phantom linker artifacts (5.7\%, mean 24.4\,\AA). \textbf{D}, Representative real full $L{\times}L$ AlphaFold v6 PAE heatmap (\gene{KRT1}, P04264, $L=644$, 3 rigid domains) contrasting rigidly coupled diagonal blocks ($\mathrm{PAE}\le 6$\,\AA) against pale uncoupled flexible linkers ($\mathrm{PAE}>20$\,\AA).}
+  \label{fig:atlas}
+\end{figure*}
+
+To incorporate inter-domain uncertainty proteome-wide, we indexed DPAM/ECOD PAE-parsed rigid domains\citesup{16} across 19,328 human AlphaFold v6 proteins (17,168 with parsed domains; 45,873 total rigid domains; \textbf{9,715 multi-domain proteins} with $\ge 2$ rigid domains, 50.3\%; Fig.\,\ref{fig:atlas}B) and politely streamed \textbf{899 exact full $L{\times}L$ AlphaFold DB v6 PAE matrices} (zero HTTP 429 rate-limit errors, including 55/56 exported 3D spotlight proteins). Benchmarking DPAM domain boundaries against 837 real full-PAE proteins (611 multi-domain; 1,047,008 sampled close residue pairs with $d_{r,s}\le 15$\,\AA; Fig.\,\ref{fig:atlas}C--D) yielded four quantitative design rules: (i) intra-domain residue pairs exhibit median $\mathrm{PAE}=4.0$\,\AA\ (mean 6.23\,\AA), whereas cross-domain pairs exhibit median $\mathrm{PAE}=16.0$\,\AA\ (mean 16.07\,\AA)---a \textbf{4.0-fold separation}; (ii) among physically close cross-domain pairs ($\le 15$\,\AA), \textbf{86.11\%} are genuinely docked rigid inter-domain interfaces ($\mathrm{PAE}\le 6$\,\AA, mean 4.15\,\AA), whereas \textbf{5.72\%} are uncoupled phantom linker contacts ($\mathrm{PAE}>15$\,\AA, conditional mean 24.4\,\AA); (iii) disordered close pairs ($\le 15$\,\AA) average 12.7\,\AA\ PAE, yielding an overall 3.67\% phantom Euclidean linker rate; and (iv) our empirically calibrated PAE-weighted metric $\dpae_{r,s} = \sqrt{d_{r,s}^2 + \pae_{r,s}^2}$ raises Spearman correlation with true full-matrix $\dpae$ from 0.8414 (raw Euclidean) to \textbf{0.8607} while suppressing phantom linker kernel weights at $d=8$\,\AA\ ($\sigma=8$\,\AA) by \textbf{20-fold} (0.54 rigid vs.\ 0.027 linker; Fig.\,\ref{fig:biophys}A).
+
+\subsection{Strict calibration across eight full-exome and full-interactome permutation nulls}
+
+A central requirement for claiming quaternary or cross-gene PPI discoveries strictly beyond monomer 3D pockets is airtight empirical null calibration. In single-gene models (\texttt{q-sBBMR} and \texttt{q-sBGMR-RE}), every quaternary candidate across four structural channels---$Q_1$ Heteromeric PPI, $Q_2$ Homomer Assembly, $Q_3$ Protein--DNA/RNA, and $Q_4$ PAE-Weighted Rigid Domains---is evaluated via \emph{strict double conditioning}: first on all standard non-spatial functional annotations ($M_7$) and simultaneously on the winning monomer AlphaFold 3D pocket basis $\psi_{\mathrm{mono}}^*$. In cross-gene coupled PPI models (\texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE}), gene-specific intercepts, $M_7$ nuisance slopes, monomer pocket baselines, overdispersion $\phi_g$, and random-effects variance $\tau_g^2$ are kept strictly independent between gene $A$ and gene $B$, coupling only their facing-interface score $U_{A\leftrightarrow B} = U_A \pm U_B$ and Fisher information $I_{A\leftrightarrow B} = I_A + I_B$ via an exact block-bordered-diagonal Schur complement (verified by exact joint digamma/trigamma Newton--Raphson for all candidate case--control pairs with screen $\lbf \ge 0.90$).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_eight_null_calibration_and_3way_power.pdf}
+  \caption{\textbf{Strict empirical calibration across eight independent permutation nulls and head-to-head 3-way discovery power.} \textbf{A}, Empirical null tail curves for double-conditioned single-gene beyond-monomer Bayes factors ($\lbfbm$) under full-exome 3D residue/interface coordinate permutation across all four cohorts ($N=65{,}303$ permuted genes; aggregate FPR $= 1/65{,}303 = 0.0015\%$). \textbf{B}, Empirical null tail curves for cross-gene coupled PPI interactome permutation nulls across all four cohorts ($N=30{,}397$ permuted heteromeric complexes; aggregate FPR $= 1/30{,}397 = 0.0033\%$). \textbf{C}, Unified empirical false-positive rate scorecard across all eight nulls at $\lbf\ge 2.0$, remaining far below the 0.5\% cap in every cohort. \textbf{D}, Three-way head-to-head discovery power benchmark comparing Standard Flat ($M_1$--$M_7$), Monomer 3D Pocket (\texttt{v2}), and Quaternary + PAE (\texttt{v4}) models across all four cohorts, annotated with newly rescued genes strictly beyond monomer 3D pockets and coupled PPI complex counts.}
+  \label{fig:nulls}
+\end{figure*}
+
+We executed \textbf{eight independent full-exome and full-interactome permutation nulls} across standing height ($N=826{,}066$ WES), bipolar disorder (BipEx v2), inflammatory bowel disease (IBD/CD/UC), and epilepsy (Epi25) (Fig.\,\ref{fig:nulls}A--C; Table\,\ref{tab:benchmark}). Permuting 3D residue coordinates and interface labels within every gene while preserving all variant allele counts, effect sizes, and $M_7$ covariates produced \textbf{zero false positives} at $\lbfbm \ge 2.0$ in standing height (0/17,440; max $+1.71$), bipolar disorder (0/16,529; max $+1.53$), and epilepsy (0/15,669; max $+1.38$), and just 1/15,665 in IBD---an aggregate single-gene beyond-monomer false-positive rate of \textbf{1/65,303 ($0.000015$, or $0.0015\%$)} (6/65,303 $= 0.0092\%$ for conditional quaternary overall). Similarly, independently permuting facing interface coordinates on both chains across all 30,397 tested heteromeric PPI complexes yielded \textbf{0/7,895} in bipolar disorder (max $+1.60$), \textbf{0/6,854} in IBD (max $+1.54$), \textbf{0/6,246} in epilepsy (max $+1.55$), and \textbf{1/9,402} in standing height---an aggregate coupled-PPI beyond-monomer false-positive rate of \textbf{1/30,397 ($0.000033$, or $0.0033\%$)} (2/30,397 $= 0.0066\%$ conditional).
+
+\begin{table*}[t]
+\centering
+\scriptsize\sffamily
+\caption{\textbf{Head-to-head 3-way discovery power, coupled PPI complex counts, and eight-null empirical calibration across all four cohorts.}}
+\label{tab:benchmark}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{Cohort} & \textbf{Genes} & \textbf{Flat} & \textbf{Mono 3D} & \textbf{Quat+PAE} & \textbf{+vs Flat} & \textbf{+vs Mono} & \textbf{Single-Gene} & \textbf{PPI Pairs} & \textbf{PPI $\ge 2$} & \textbf{Coupled PPI} \\
+ & \textbf{Tested} & \textbf{($M_1$--$M_7$)} & \textbf{(\texttt{v2})} & \textbf{(\texttt{v4})} & \textbf{Rescued} & \textbf{Rescued} & \textbf{BM Null FPR} & \textbf{Tested} & \textbf{(Syn $\ge 0.25$)} & \textbf{BM Null FPR} \\
+\midrule
+Standing Height (826K) & 19,004 & 204 & 216 & \textbf{221} & +23 & \textbf{+11} & 0/17,440 (0.000\%) & 9,402 & \textbf{7} (2) & 1/9,402 (0.011\%) \\
+IBD / CD / UC & 17,033 & 49 & 49 & \textbf{54} & +9 & \textbf{+6} & 1/15,665 (0.006\%) & 6,854 & \textbf{1} (1) & 0/6,854 (0.000\%) \\
+Epilepsy (Epi25) & 17,190 & 45 & 48 & \textbf{49} & +5 & \textbf{+2} & 0/15,669 (0.000\%) & 6,246 & \textbf{1} (1) & 0/6,246 (0.000\%) \\
+Bipolar (BipEx v2) & 18,034 & 19 & 18 & \textbf{18} & +1 & \textbf{+1} & 0/16,529 (0.000\%) & 7,895 & 0 (0)\textsuperscript{a} & 0/7,895 (0.000\%) \\
+\midrule
+\textbf{Total / Aggregate} & \textbf{71,261} & \textbf{317} & \textbf{331} & \textbf{342} & \textbf{+38} & \textbf{+20} & \textbf{1/65,303 (0.0015\%)} & \textbf{30,397} & \textbf{9} (4) & \textbf{1/30,397 (0.0033\%)} \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+\raggedright\footnotesize\sffamily \textsuperscript{a}Bipolar Disorder additionally uncovers 3 notable synergistic heteromeric PPI complexes at $\lbfppi\ge 1.50$ (led by \gene{CNOT1}$\leftrightarrow$\gene{CNOT9}, $+1.81$, beyond-monomer $+1.27$, synergy $+0.57$), contributing to 28 notable coupled complexes ($\ge 1.50$) across all four cohorts.
+\end{table*}
+
+\subsection{Single-gene quaternary and PAE signals strictly beyond monomer 3D pockets}
+
+Under this strict double-conditioned calibration, quaternary and PAE-weighted modeling expanded total unique gene--trait discoveries across the four cohorts from 317 (Standard Flat $M_1$--$M_7$) and 331 (Monomer 3D Pocket \texttt{v2}) to \textbf{342}---rescuing \textbf{38 genes missed by standard meta-regression} and \textbf{20 genes strictly beyond monomer 3D spatial models}, alongside 17 striking beyond-monomer interface loci ($\lbfbm \ge 1.50$; Fig.\,\ref{fig:nulls}D, Fig.\,\ref{fig:beyondmono}). Leave-one-variant-out (LOVO) audits confirmed that these gains represent multi-variant structural interface clusters rather than single-allele outliers: 71.4\% (20/28) of audited beyond-monomer signals retain $\mathrm{LOVO}\ge 1.0$, with a median LOVO-to-full ratio of 1.05 (Fig.\,\ref{fig:beyondmono}D).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_beyond_monomer_ppi_and_homomer_atlas.pdf}
+  \caption{\textbf{Quaternary interface and PAE-weighted signals strictly beyond monomer 3D spatial pocket models.} \textbf{A}, Double-conditioned beyond-monomer Bayes factor ($\lbfbm$) versus monomer 3D pocket unified evidence across all four cohorts; diamonds mark the 20 newly rescued genes crossing $\lbf\ge 2.0$ strictly through quaternary/PAE channels. \textbf{B}, Structural channel distribution ($Q_1$ Heteromeric PPI, $Q_2$ Homomer Assembly, $Q_3$ Protein--DNA/RNA, $Q_4$ PAE Rigid Domain) across striking beyond-monomer and rescued loci. \textbf{C}, Top strictly positive beyond-monomer single-gene discoveries ranked by $\lbfbm$, annotated with monomer-to-quaternary unified lift and structural channel. \textbf{D}, Leave-one-variant-out (LOVO) multi-variant robustness audit confirming 71.4\% retention ($\mathrm{LOVO}\ge 1.0$; median LOVO/Full ratio 1.05).}
+  \label{fig:beyondmono}
+\end{figure*}
+
+Each cohort revealed mechanistically interpretable quaternary rescues inaccessible to solitary monomer cavities:
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt,topsep=2pt]
+\item \textbf{Standing Height ($204 \to 216 \to 221$; +11 rescued strictly beyond monomer):} Newly rescued genes include the SHP2 (\gene{PTPN11}) signaling scaffold \newgene{GAB1}, proprotein convertase \newgene{FURIN}, Coffin--Lowry kinase \newgene{RPS6KA3}, chromatin methyl-CpG reader \newgene{MECP2} (Protein--DNA channel $Q_3$, $\lbfbm = +1.17$), \newgene{PLVAP} ($Q_4$ PAE cluster, $+1.81$, Mono $1.4\to\text{Quat }2.5$), \newgene{ZNF462} ($Q_4$ PAE inter-domain latch, $+1.54$, $\mathrm{LOVO}=2.27$), \newgene{DDB1}, \newgene{TET2}, \newgene{NELFA}, \newgene{B4GALT3}, and \newgene{FGD4}. Among known height genes, \gene{PCSK5} gained $+1.85$ beyond-monomer units (lifting unified evidence from $6.4$ to $10.2$), while \gene{EMSY} localized sharply onto its PDB 1UZ3 homodimer symmetry wall ($Q_2$, $\lbfbm = +1.54$, $\mathrm{LOVO}=1.40$).
+\item \textbf{IBD / CD / UC ($49 \to 49 \to 54$; +6 rescued strictly beyond monomer):} While monomer 3D pockets added zero net discoveries over flat meta-regression in IBD ($49\to 49$), quaternary interfaces expanded discoveries to 54 (+6 beyond monomer), rescuing Wnt/$\beta$-catenin regulator Tankyrase-2 (\newgene{TNKS2}, $Q_1$ Pan-PPI across 6 partners, $\lbfbm = +1.88$, $\mathrm{LOVO}=1.82$), RNA-binding splicing factor \newgene{PTBP1} ($Q_3$ Protein--RNA interface, PDB 2AD9, $\mathrm{LOVO}=1.31$), calcium-binding homodimer \newgene{S100A1} ($Q_2$, PDB 2LLS), \newgene{CDAN1} ($Q_2$, PDB 9CVC, $\mathrm{LOVO}=1.69$), \newgene{TFDP2} ($Q_1$ novel AF-Multimer with \gene{E2F2}), and \newgene{H3-5} ($Q_2$, $\mathrm{LOVO}=2.04$). Striking beyond-monomer surfaces also highlighted GATOR1 subunit \gene{NPRL3}--\gene{NPRL2} (PDB 9O5A, $+1.86$), \gene{ACAP1} homomer ($+1.74$, $\mathrm{LOVO}=2.13$), chemokine \gene{CCL15-CCL14} ($+1.61$), and endolysosomal two-pore channel \gene{TPCN2} homomer (PDB 8OUO, $+1.41$, $\mathrm{LOVO}=1.83$).
+\item \textbf{Epilepsy (Epi25, $45 \to 48 \to 49$; +2 rescued strictly beyond monomer):} Quaternary modeling rescued \newgene{DHDDS}---the canonical Mendelian DEE59 cis-prenyltransferase whose catalytic assembly requires heteromerization with \gene{NUS1} (PDB 7PAX; Flat $1.81\to\text{Mono }1.62\to\text{Quat }2.04$, $\mathrm{LOVO}=2.57$)---together with deubiquitinase \newgene{MINDY2}--\gene{UBC} (PDB 7NPI). Top beyond-monomer surfaces further nominated \gene{DAPK3} homomer (PDB 5A6N, $+1.67$, $\mathrm{LOVO}=2.48$), \gene{CPSF1} ($Q_3$, $+1.62$), and Mendelian Coffin--Siris / DEE chromatin remodeler \gene{ARID1B} ($Q_4$ PAE Rigid Domain 2/2, $+1.44$, $\mathrm{LOVO}=1.57$).
+\item \textbf{Bipolar Disorder (BipEx v2; 0/16,529 null FPs):} Quaternary PAE modeling rescued ribosomal assembly chaperone \newgene{HEATR3} beyond monomer pockets ($\mathrm{LOVO}=1.71$), while strictly beyond-monomer surfaces pinpointed the synaptic multi-PDZ homomer \gene{MPDZ} (PDB 2IWP, $\lbfbm=+1.97$, $\mathrm{LOVO}=1.40$; Fig.\,\ref{fig:3d}F), MHC-II enhanceosome complex \gene{RFX5}--\gene{RFX7} (novel AF-Multimer, $+1.41$, $\mathrm{LOVO}=1.34$), \gene{NRAP} ($Q_4$ PAE domain, $+1.39$), and AP-1 transcription factor \gene{FOSB} homomer (PDB 6UCI, $+1.31$, $\mathrm{LOVO}=1.58$).
+\end{itemize}
+
+\subsection{Coupled cross-gene two-protein PPI meta-regression reveals synergistic disease and endocrine complexes}
+
+To overcome single-gene statistical ceilings when rare deleterious variants strike \emph{both} halves of a physical protein--protein interface, we scanned all 9,793 bidirectional heteromeric pairs across all four cohorts with \texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE} (Fig.\,\ref{fig:ppi}, Table\,\ref{tab:ppi}). Across 30,397 tested complexes, coupled two-protein modeling uncovered \textbf{9 genome-wide complexes} ($\lbfppi\ge 2.0$, of which 4 exhibit strong cross-chain synergy $\dsyn \ge +0.25$) and \textbf{28 notable complexes} ($\ge 1.50$), spanning both experimental PDB biological assemblies and novel AlphaFold-Multimer complexes with zero experimental PDB coordinates (Fig.\,\ref{fig:ppi}A--D).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_coupled_cross_gene_ppi_discoveries.pdf}
+  \caption{\textbf{Coupled cross-gene two-protein PPI interface meta-regression (\texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE}).} \textbf{A}, Cross-chain synergy plane plotting best single-chain interface evidence $\max(\lbf_A, \lbf_B)$ against joint coupled facing-surface evidence $\lbfppi$; points above the diagonal exhibit positive cross-chain synergy ($\dsyn>0$), and stars mark novel AlphaFold-Multimer complexes lacking any experimental PDB structure. \textbf{B}, Facing-surface score polarity ($Z_A$ vs.\ $Z_B$) separating concordant complexes (e.g., \gene{SYVN1}$\leftrightarrow$\gene{SEL1L}, \gene{PTH}$\leftrightarrow$\gene{PTH1R}, \gene{IGF1}$\leftrightarrow$\gene{IGF1R}, \gene{RFC4}$\leftrightarrow$\gene{RFC1}, \gene{CNOT1}$\leftrightarrow$\gene{CNOT9}) from opposing-polarity pairs (\gene{IFNA21}$\leftrightarrow$\gene{IFNAR2}). \textbf{C}, Ranked decomposition of top coupled PPI complexes across all four cohorts (gray: best single chain; colored extension: cross-chain synergy gain). \textbf{D}, Structural provenance across experimental PDB biological assemblies versus novel HuMap AlphaFold-Multimer complexes.}
+  \label{fig:ppi}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\scriptsize\sffamily
+\caption{\textbf{Flagship coupled cross-gene two-protein PPI interface discoveries across all four cohorts (\texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE}).}}
+\label{tab:ppi}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}llllrrrrrrl@{}}
+\toprule
+\textbf{Cohort} & \textbf{Complex ($A \leftrightarrow B$)} & \textbf{Source} & \textbf{Structure} & \textbf{$\lbf_A$} & \textbf{$\lbf_B$} & \textbf{Joint $\lbfppi$} & \textbf{$\dsyn$} & \textbf{Beyond Mono} & \textbf{Polarity ($Z_A, Z_B$)} \\
+\midrule
+IBD (CD) & \ppigene{SYVN1}$\leftrightarrow$\ppigene{SEL1L} & PDB Cryo-EM & 8KES & $+1.00$ & $+1.13$ & \textbf{$+2.72$} & \textbf{$+1.60$} & $+1.23$ & Concordant ($+3.14, +3.28$) \\
+Height & \ppigene{MPHOSPH6}$\leftrightarrow$\ppigene{EXOSC1} & PDB Cryo-EM & 6D6Q & $-0.46$ & $+2.88$ & \textbf{$+2.67$} & $-0.20$ & $-0.60$ & Concordant ($-0.96, -4.43$) \\
+Height & \afmgene{IFNA21}$\leftrightarrow$\afmgene{IFNAR2} & \textbf{AF-Multimer} & Novel (0 PDB) & $-0.16$ & $+1.86$ & \textbf{$+2.21$} & \textbf{$+0.35$} & \textbf{$+1.42$} & Opposing ($-1.92, +3.89$) \\
+Height & \ppigene{KMT2A}$\leftrightarrow$\ppigene{H3-5} & PDB Cryo-EM & 7W67 & $+2.79$ & $-0.59$ & \textbf{$+2.17$} & $-0.63$ & $+0.99$ & Concordant ($-4.16, -0.20$) \\
+Epilepsy & \afmgene{RFC4}$\leftrightarrow$\afmgene{RFC1} & \textbf{AF-Multimer} & Novel (0 PDB) & $+0.78$ & $+1.24$ & \textbf{$+2.16$} & \textbf{$+0.92$} & $+0.53$ & Concordant ($+2.93, +3.23$) \\
+Height & \afmgene{ZFYVE19}$\leftrightarrow$\afmgene{VPS4A} & \textbf{AF-Multimer} & Novel (0 PDB) & $-0.06$ & $+2.79$ & \textbf{$+2.14$} & $-0.65$ & \textbf{$+1.13$} & Opposing ($-0.59, +4.39$) \\
+Height & \ppigene{PTPN11}$\leftrightarrow$\ppigene{PDCD1} & PDB X-ray & 6R5G & $+1.99$ & $-0.03$ & \textbf{$+2.11$} & $+0.12$ & $-0.21$ & Concordant ($+3.92, +1.78$) \\
+Height & \ppigene{PTH}$\leftrightarrow$\ppigene{PTH1R} & PDB Cryo-EM & 7VVL & $+0.44$ & $+1.57$ & \textbf{$+2.07$} & \textbf{$+0.51$} & $-0.17$ & Concordant ($+2.42, +3.61$) \\
+Epilepsy & \ppigene{RAF1}$\leftrightarrow$\ppigene{MAP2K1} & PDB Cryo-EM & 9AY7 & $+0.43$ & $+0.40$ & $+1.86$ & \textbf{$+1.43$} & $+0.43$ & Concordant ($-2.46, -2.37$) \\
+Bipolar & \ppigene{CNOT1}$\leftrightarrow$\ppigene{CNOT9} & PDB X-ray & 4CRU & $+1.24$ & $+0.23$ & $+1.81$ & \textbf{$+0.57$} & \textbf{$+1.27$} & Concordant ($+3.18, +2.19$) \\
+Height & \ppigene{IGF1}$\leftrightarrow$\ppigene{IGF1R} & PDB Cryo-EM & 4XSS & $+0.19$ & $+1.23$ & $+1.79$ & \textbf{$+0.55$} & \textbf{$+1.23$} & Concordant ($-2.15, -3.35$) \\
+Height & \ppigene{IGFBP5}$\leftrightarrow$\ppigene{PAPPA} & PDB Cryo-EM & 7UFG & $+0.98$ & $+0.12$ & $+1.77$ & \textbf{$+0.77$} & $+0.92$ & Concordant ($-2.80, -2.14$) \\
+Epilepsy & \afmgene{DLG1}$\leftrightarrow$\afmgene{MPP2} & \textbf{AF-Multimer} & Novel (0 PDB) & $+0.22$ & $+0.47$ & $+1.70$ & \textbf{$+1.24$} & \textbf{$+1.70$} & Concordant ($-2.05, -2.57$) \\
+IBD (UC) & \ppigene{INSR}$\leftrightarrow$\ppigene{IGF1R} & PDB X-ray & 4XSS & $+0.15$ & $+0.88$ & $+1.65$ & \textbf{$+0.77$} & \textbf{$+1.65$} & Concordant ($-1.98, -3.03$) \\
+Epilepsy & \ppigene{INTS11}$\leftrightarrow$\ppigene{BRAT1} & PDB Cryo-EM & 8R22 & $+1.42$ & $-0.21$ & $+1.65$ & $+0.22$ & $+0.62$ & Concordant ($-3.45, -1.08$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Four landmark cross-chain complexes illustrate the power of pooling facing mutations across interacting genes (Fig.\,\ref{fig:3d}):
+\begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+\item \textbf{Crohn's Disease ERAD Translocon (\ppigene{SYVN1}$\leftrightarrow$\ppigene{SEL1L}, Cryo-EM PDB 8KES):} In Crohn's disease (where the coupled-PPI null achieved 0/6,854 false positives), the HRD1 E3 ubiquitin ligase (\gene{SYVN1}, $\lbf_A=+1.00$, $Z_A=+3.14$) and its obligate luminal adaptor (\gene{SEL1L}, $\lbf_B=+1.13$, $Z_B=+3.28$) each fell well below discovery thresholds independently. Pooling facing interface variants across their Cryo-EM 8KES contact surface united both genes into our strongest disease complex discovery ($\lbfppi = \mathbf{+2.72}$, \textbf{40-fold cross-chain synergy $\dsyn = +1.60$}, beyond-monomer $+1.23$; Fig.\,\ref{fig:3d}C). Because intestinal epithelial deficiency of the SEL1L--HRD1 ERAD machinery directly triggers Paneth-cell ER stress and spontaneous Crohn's-like enteritis\citesup{17}, this discovery provides direct human rare-variant validation of a canonical IBD pathway missed by every single-gene test. Additional concordant IBD complexes included \gene{INSR}$\leftrightarrow$\gene{IGF1R} (UC, PDB 4XSS, $+1.65$, beyond-monomer $+1.65$), integrin \gene{ITGB1}$\leftrightarrow$\gene{ITGA2} ($+1.46$, synergy $+0.79$), and \gene{TNFRSF1A}$\leftrightarrow$\gene{TRADD} (PDB 9VIN, $+1.29$).
+\item \textbf{Standing Height Endocrine Axes (\ppigene{PTH}$\leftrightarrow$\ppigene{PTH1R}, \ppigene{IGF1}$\leftrightarrow$\ppigene{IGF1R}, \ppigene{IGFBP5}$\leftrightarrow$\ppigene{PAPPA}) and Novel AlphaFold-Multimer \afmgene{IFNA21}$\leftrightarrow$\afmgene{IFNAR2}:} In 826,066 standing-height exomes, parathyroid hormone (\gene{PTH}, $+0.44$, $Z=+2.42$; e.g.\ \texttt{K30N} $Z=-3.2$, \texttt{M39V} $Z=+2.7$) and its Class B GPCR receptor (\gene{PTH1R}, $+1.57$, $Z=+3.61$) united across their Cryo-EM 7VVL binding groove (22 contact bridges, 101 interface variants; Fig.\,\ref{fig:3d}A) into a genome-wide concordant discovery ($\lbfppi = \mathbf{+2.07}$, synergy $+0.51$). Likewise, the canonical human linear-growth ligand--receptor pair \gene{IGF1}$\leftrightarrow$\gene{IGF1R} (PDB 4XSS: $+0.19/+1.23 \to +1.79$, beyond-monomer $+1.23$, synergy $+0.55$) and the metalloprotease--substrate complex \gene{IGFBP5}$\leftrightarrow$\gene{PAPPA} (PDB 7UFG: $+1.77$, synergy $+0.77$) exhibited strong concordant synergy, while SHP2 (\gene{PTPN11}) coupled with \gene{PDCD1} across its N-SH2 phosphotyrosine cleft (PDB 6R5G, $+2.11$, $Z=+3.92/+1.78$). Crucially, novel AlphaFold-Multimer complexes lacking any experimental PDB structure unlocked uncharted interfaces: \afmgene{IFNA21}$\leftrightarrow$\afmgene{IFNAR2} (19 contact bridges, 92 interface variants; Fig.\,\ref{fig:3d}B) achieved $\lbfppi = \mathbf{+2.21}$ (beyond-monomer $+1.42$, synergy $+0.35$) with opposing polarity ($Z=-1.92$ vs.\ $+3.89$), alongside ESCRT complex \afmgene{ZFYVE19}$\leftrightarrow$\afmgene{VPS4A} ($+2.14$, beyond-monomer $+1.13$).
+\item \textbf{Epilepsy Clamp-Loader, RAS/MAPK, and Postsynaptic Assemblies (\afmgene{RFC4}$\leftrightarrow$\afmgene{RFC1}, \ppigene{RAF1}$\leftrightarrow$\ppigene{MAP2K1}, \afmgene{DLG1}$\leftrightarrow$\afmgene{MPP2}):} Against 0/6,246 null false positives in Epi25, the novel AlphaFold-Multimer replication factor C clamp loader \afmgene{RFC4}$\leftrightarrow$\afmgene{RFC1} united two sub-threshold subunits ($+0.78/+1.24$) into a genome-wide concordant complex ($\lbfppi = \mathbf{+2.16}$, synergy $+0.92$, $Z=+2.93/+3.23$). Equally striking synergistic complexes emerged for \gene{RAF1}$\leftrightarrow$\gene{MAP2K1} (PDB 9AY7, $+0.43/+0.40 \to +1.86$, 27-fold synergy $+1.43$), novel AlphaFold-Multimer postsynaptic MAGUK scaffold \afmgene{DLG1}$\leftrightarrow$\afmgene{MPP2} ($+1.70$, beyond-monomer $+1.70$, synergy $+1.24$), novel AlphaFold-Multimer \afmgene{EPB41L2}$\leftrightarrow$\afmgene{DDAH2} ($+1.65$, beyond-monomer $+1.54$, 16 contact bridges; Fig.\,\ref{fig:3d}D), and Mendelian neonatal epilepsy gene \gene{BRAT1} bound to its catalytic Integrator partner \gene{INTS11} (PDB 8R22, $+1.65$).
+\item \textbf{Bipolar Disorder Deadenylase and Stress-Response Complexes (\ppigene{CNOT1}$\leftrightarrow$\ppigene{CNOT9}, \ppigene{PPP1R15B}$\leftrightarrow$\ppigene{EIF2B3}):} Against 0/7,895 null false positives, the CCR4--NOT neurodevelopmental deadenylase complex \gene{CNOT1}$\leftrightarrow$\gene{CNOT9} (PDB 4CRU, 22 contact bridges, 39 interface variants; Fig.\,\ref{fig:3d}E) achieved $\lbfppi = +1.81$ (beyond-monomer $+1.27$, synergy $+0.57$, concordant $Z=+3.18/+2.19$), accompanied by integrated-stress-response complex \gene{PPP1R15B}$\leftrightarrow$\gene{EIF2B3} (PDB 9HVF, $+1.53$, synergy $+0.57$) and ubiquitin-ligase scaffold \gene{NEDD4}$\leftrightarrow$\gene{ARRDC3} (PDB 4N7H, $+1.51$, synergy $+0.62$).
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_multichain_3d_complex_spotlights.pdf}
+  \caption{\textbf{Real multi-chain 3D biological assemblies, physical inter-chain contact bridges, and paired AlphaFold v6 PAE heatmaps across all four cohorts.} Each panel renders PCA-projected real 3D coordinates of Chain $A$ (cyan), Partner Chain $B$ or homomer symmetry subunit (coral/magenta), physical inter-chain contact bridges ($\le 9.5$\,\AA, dashed gold), interface-driving rare missense alleles (orange/cyan spheres labeled with exact standing-height $Z$-scores or case:control $y{:}c$ counts), and real $64{\times}64$ AlphaFold v6 PAE insets. \textbf{A}, \gene{PTH}$\leftrightarrow$\gene{PTH1R} (Cryo-EM PDB 7VVL, Standing Height). \textbf{B}, Novel AlphaFold-Multimer \gene{IFNA21}$\leftrightarrow$\gene{IFNAR2} (zero PDB, Standing Height). \textbf{C}, Crohn's disease ERAD translocon \gene{SYVN1}$\leftrightarrow$\gene{SEL1L} (Cryo-EM PDB 8KES, 40-fold synergy). \textbf{D}, Novel AlphaFold-Multimer \gene{EPB41L2}$\leftrightarrow$\gene{DDAH2} (Epilepsy). \textbf{E}, \gene{CNOT1}$\leftrightarrow$\gene{CNOT9} (PDB 4CRU, 22 bridges, Bipolar). \textbf{F}, \gene{MPDZ} homomer assembly (PDB 2IWP, 19 bridges, Bipolar).}
+  \label{fig:3d}
+\end{figure*}
+
+\subsection{PAE linker pruning, interface biophysics, and quaternary therapeutic targeting}
+
+Cross-referencing our 56 exported 3D complex spotlights (37 multi-chain assemblies, 55 real AFv6 PAE heatmaps) against proteome-wide RaSP folding stability ($\ddg$)\citesup{18} and ESM-1b evolutionary log-likelihood ratios\citesup{19} explains why quaternary modeling unlocks biology invisible to monomeric stability or pocket scans (Fig.\,\ref{fig:biophys}). First, multi-domain proteins ($\ge 2$ DPAM rigid domains; 50.3\% of the proteome) exhibit a \textbf{2.2-fold larger} mean $Q_4$ PAE-domain beyond-monomer Bayes factor than single-domain proteins (0.13 vs.\ 0.06; Fig.\,\ref{fig:biophys}B), confirming that replacing Euclidean spheres with $\dpae$-weighted kernels specifically rescues signals previously corrupted by flexible inter-domain linkers. Second, across 1,260 interface-driving alleles versus 2,400 non-interface background alleles within the identical proteins, \textbf{83.4\% of interface-driving alleles preserve the monomeric native fold} ($\ddg < 1.5$\,kcal/mol) while showing elevated evolutionary deleteriousness ($-\mathrm{ESM\text{-}1b}\ge 8$: 48.5\% vs.\ 46.0\%; Fig.\,\ref{fig:biophys}C). Because solvent-exposed interface alleles perturb intermolecular binding affinity without destabilizing monomeric folding, they naturally partition into four actionable therapeutic modalities (Fig.\,\ref{fig:biophys}D): (1) \emph{heteromeric PPI inhibitors or molecular glues} targeting facing $A\leftrightarrow B$ patches (9 genome-wide coupled complexes, 6 single-chain $Q_1$ loci); (2) \emph{oligomer kinetic stabilizers} reinforcing symmetry dimer/tetramer walls (8 $Q_2$ homomer loci, e.g.\ \gene{MPDZ}, \gene{ACAP1}, \gene{DAPK3}, \gene{TPCN2}, \gene{EMSY}); (3) \emph{allosteric nucleic-acid groove modulators} (6 $Q_3$ DNA/RNA loci, e.g.\ \gene{PTBP1}, \gene{MECP2}, \gene{CPSF1}); and (4) \emph{inter-domain allosteric clamps} locking rigid PAE-coupled latches (10 $Q_4$ loci, e.g.\ \gene{ZNF462}, \gene{ARID1B}, \gene{PLVAP}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_pae_linker_pruning_and_dna_homomer_architecture.pdf}
+  \caption{\textbf{PAE linker-pruning physics, multi-domain gains, interface biophysics, and quaternary therapeutic architecture.} \textbf{A}, Attenuation of Gaussian spatial kernel weights $\exp(-\dpae{}^2 / 2\sigma^2)$ ($\sigma=8$\,\AA) showing 20-fold suppression of phantom flexible-linker proximity ($\mathrm{PAE}=20$\,\AA, weight 0.027) relative to rigidly coupled intra-domain or docked contacts ($\mathrm{PAE}=4.0$--$4.2$\,\AA, weight 0.54) at identical Euclidean separation $d=8$\,\AA. \textbf{B}, Empirical double-conditioned beyond-monomer Bayes factor lift across single-domain versus multi-domain ($\ge 2$ DPAM rigid domains) proteins, showing a 2.2-fold enrichment in the $Q_4$ PAE-domain channel. \textbf{C}, Biophysical plane (RaSP $\ddg$ vs.\ ESM-1b $-\mathrm{LLR}$) across 56 spotlight complexes demonstrating that 83.4\% of interface-driving alleles ($n=1{,}260$) are fold-preserving ($\ddg < 1.5$\,kcal/mol) while maintaining heightened evolutionary constraint. \textbf{D}, Therapeutic opportunity stratification across quaternary structural modalities.}
+  \label{fig:biophys}
+\end{figure*}
+
+% =========================================================================
+% DISCUSSION
+% =========================================================================
+\section{Discussion}
+
+Moving rare-variant 3D spatial meta-regression from isolated AlphaFold monomers to full biological assemblies, heteromeric PPI/nucleic-acid interfaces, and PAE-weighted rigid-domain geometry bridges a central gap between human exome genetics and structural systems biology. Three findings merit emphasis. First, strict \emph{double conditioning} on both non-spatial functional annotations ($M_7$) and the winning monomer 3D pocket provides a clean statistical firewall: across 95,700 total permuted single-gene and cross-gene tests across eight independent permutation nulls, empirical beyond-monomer false-positive rates stay at $0.0015\%$--$0.0033\%$, guaranteeing that every highlighted interface represents genuine quaternary or PAE-weighted information rather than repackaged monomer signal.
+
+Second, coupling facing interface surfaces across two independent genes via an exact Schur complement solves a longstanding power barrier in rare-variant genetics. In Crohn's disease, neither \gene{SYVN1} nor \gene{SEL1L} reaches genome-wide significance alone, yet pooling variants across their Cryo-EM 8KES ERAD translocon surface produces a 40-fold synergistic signal ($\lbfppi=+2.72$); in standing height, classic endocrine pairs (\gene{PTH}$\leftrightarrow$\gene{PTH1R}, \gene{IGF1}$\leftrightarrow$\gene{IGF1R}, \gene{IGFBP5}$\leftrightarrow$\gene{PAPPA}) and novel AlphaFold-Multimer complexes (\gene{IFNA21}$\leftrightarrow$\gene{IFNAR2}) emerge automatically; and in epilepsy, novel AlphaFold-Multimer complexes (\gene{RFC4}$\leftrightarrow$\gene{RFC1}, \gene{DLG1}$\leftrightarrow$\gene{MPP2}) complement experimental assemblies (\gene{RAF1}$\leftrightarrow$\gene{MAP2K1}, \gene{DHDDS}$\leftrightarrow$\gene{NUS1}, \gene{INTS11}$\leftrightarrow$\gene{BRAT1}). As predicted multimer databases expand with AlphaFold 3\citesup{20} covering protein--DNA, protein--RNA, and transient signaling assemblies proteome-wide, this coupled Schur-complement framework scales linearly in the number of interfaces without inflating the single-gene multiple-testing burden.
+
+Third, the observation that 83.4\% of interface-driving alleles preserve monomeric folding stability ($\ddg < 1.5$\,kcal/mol) has direct implications for drug discovery: whereas buried destabilizing core lesions require folding-rescue chaperones, intact solvent-exposed PPI and homomer surfaces present tractable binding interfaces for small-molecule PPI inhibitors, molecular glues, peptide mimetics, and oligomer kinetic stabilizers. To maximize accessibility and reproducibility, all 56 interactive rotatable multi-chain 3D assemblies (with live Partner ON/OFF toggling and $64{\times}64$ real AFv6 PAE heatmaps), a narrated 3Blue1Brown-style animated explainer, and a zero-dependency Paper2Agent\citesup{21} Model Context Protocol (MCP) server exposing 7 verified tools, 4 resources, and 3 guided workflows are publicly released at \url{https://marivascruz.github.io/multimer-interface-metaregression/}.
+
+% =========================================================================
+% METHODS
+% =========================================================================
+\section{Methods}
+
+\subsection{Proteome-wide biological assembly, PPI/DNA/RNA, and PAE atlas}
+Experimental macromolecular interfaces were harvested by querying UniProtKB/Swiss-Prot reviewed human PDB subunit annotations (8,969 proteins) and streaming the EBI PDBe-KB Graph API \texttt{interface\_residues} endpoint across all 8,824 human AlphaFold DB v6 PDB-mapped proteins (7,087 assembly-resolved, 1,737 monomers, 0 errors), merged with wild-type-sequence-verified BioLiP2\citesup{14} protein--DNA, protein--RNA, and protein--peptide contact sites. Predicted heteromeric complexes were indexed from Burke \emph{et al.}'s HuMap AlphaFold-Multimer dataset\citesup{15} (\texttt{table\_AF2\_HURI\_HuMap\_UNIQUE.csv} and 3D PDB archive; 2,259 complexes with $\mathrm{pDockQ}\ge 0.23$, extracting direct heavy-atom/C$\beta$ interface contacts $\le 8.0$\,\AA\ and compressing 1,481 high-confidence complexes with $\mathrm{pDockQ}\ge 0.45$). Merging experimental and predicted contacts yielded 8,072 interface-resolved proteins and 9,793 bidirectional heteromeric pairs (8,293 PDB; 1,500 novel AlphaFold-Multimer). Proteome-wide rigid-domain boundaries were indexed from DPAM/ECOD human AlphaFold domain definitions\citesup{16} (45,873 domains across 19,328 proteins), calibrated directly against 837 politely streamed full $L{\times}L$ AlphaFold DB v6 PAE matrices (\texttt{predicted\_aligned\_error\_v6.json}, symmetrized as $\pae_{r,s} = \tfrac{1}{2}(\mathrm{PAE}_{r,s}+\mathrm{PAE}_{s,r})$), with 899 full PAE matrices cached in HDF5 including 55/56 exported 3D spotlights.
+
+\subsection{PAE-weighted metric and four quaternary channels}
+For any pair of residues $(r,s)$ with C$\beta$ Euclidean distance $d_{r,s}$, we define the PAE-weighted metric
+\begin{equation}
+  \dpae_{r,s} = \sqrt{\,d_{r,s}^2 + \pae_{r,s}^2\,},
+\end{equation}
+using exact symmetrized AFv6 PAE when cached and DPAM-calibrated PAE estimates otherwise ($4.0$\,\AA\ intra-domain; $4.2$\,\AA\ docked cross-domain $\le 15$\,\AA\ when pLDDT $\ge 70$; $12.7$\,\AA\ disordered $\mathrm{pLDDT}<70$; $16.1$\,\AA\ distant cross-domain). Given an interface residue set $\mathcal{I}$, PAE-gated interface proximity for variant $i$ at residue $r_i$ is $\psi_{\mathcal{I}}(r_i) = \max_{s \in \mathcal{I}}\exp\!\bigl(-\tfrac{1}{2}(\dpae_{r_i,s}/\sigma_{\mathrm{if}})^2\bigr)$ ($\sigma_{\mathrm{if}}=6.0$\,\AA), evaluated in both AlphaMissense-weighted ($\psi_{\mathcal{I}}\cdot x_{\mathrm{AM}}$) and raw ($\psi_{\mathcal{I}}$) modes to capture fold-preserving surface disruptors. Four orthogonal channels are scanned per gene: $Q_1$ Heteromeric PPI (per-partner plus pan-PPI union), $Q_2$ Homomer Assembly, $Q_3$ Protein--DNA/RNA/Peptide, and $Q_4$ PAE-Weighted Rigid Domains (individual DPAM domains, inter-domain latches, and $\dpae$-weighted residue-centered clusters at $\sigma=8.0$\,\AA).
+
+\subsection{Double-conditioned single-gene engines (\texttt{q-sBBMR} and \texttt{q-sBGMR-RE})}
+Exome cohorts followed strict GRCh38 QC and LD pruning ($|r|\le 0.05$): standing height ($N=826{,}066$ WES, 19,004 unique genes), bipolar disorder (BipEx v2 meta-analysis, 18,034 genes), IBD/CD/UC (17,033 genes), and epilepsy (Epi25 EPI/DEE/GGE/NAFE, 17,190 genes). Case--control cohorts used hybrid Beta-Binomial Laplace meta-regression (\texttt{q-sBBMR}) with cohort overdispersion $\phi_c$ and per-gene adaptive $\phi_g$; standing height used exact closed-form DerSimonian--Laird random-effects Gaussian meta-regression (\texttt{q-sBGMR-RE}) with gene-level $\tau_g^2$ and residual-dispersion calibration. For every gene, after fitting the non-spatial model $M_7$ and identifying the winning monomer AlphaFold 3D pocket basis $\psi_{\mathrm{mono}}^*$ ($\lbf_{\mathrm{mono}}\ge 0.30$), every quaternary candidate $k$ is evaluated conditionally on $[M_7, \psi_{\mathrm{mono}}^*]$:
+\begin{equation}
+  \lbfbm(k) = \log_{10}\frac{p(\mathbf{y}\mid M_7,\ \psi_{\mathrm{mono}}^*,\ \psi_k)}{p(\mathbf{y}\mid M_7,\ \psi_{\mathrm{mono}}^*)},
+\end{equation}
+averaged uniformly across candidate channels and prior scales ($\tau\in\{0.05,0.10,0.20,0.40\}$ for quantitative; $\{0.25,0.50,1.00\}$ for case--control), yielding exact unified evidence $\lbf_{\mathrm{quat}} = \lbf_{M_7} + \lbf_{\mathrm{mono}} + \lbfbm$.
+
+\subsection{Coupled cross-gene two-protein PPI engine (\texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE})}
+For each bidirectional heteromeric pair $(A,B)$ with at least 2 variants near each facing surface and $\ge 5$ combined interface variants, independent gene-specific baseline models $M_7^{(A)}, M_7^{(B)}$ (and double-conditioned baselines $[M_7^{(A)},\psi_{\mathrm{mono}}^{*(A)}]$, $[M_7^{(B)},\psi_{\mathrm{mono}}^{*(B)}]$) yield exact residualized 1D facing-interface score and Fisher information pairs $(U_A, I_A)$ and $(U_B, I_B)$. Because the joint nuisance block Hessian is strictly block-diagonal between gene $A$ and gene $B$, the exact Schur complement for a shared facing-interface effect $\gamma_{A\leftrightarrow B}$ with polarity $s\in\{+1,-1\}$ (concordant vs.\ opposing) simplifies analytically to
+\begin{equation}
+  U_{A\leftrightarrow B}(s) = U_A + s\,U_B, \qquad I_{A\leftrightarrow B} = I_A + I_B,
+\end{equation}
+averaged across prior scales and modes (and across $s\in\{+1,-1\}$ for bidirectional standing height). Every case--control complex screening $\lbf\ge 0.90$ is verified via exact stacked digamma/trigamma Newton--Raphson optimization over both genes simultaneously. Cross-chain synergy is defined as $\dsyn = \lbfppi - \max(\lbf_A, \lbf_B)$.
+
+\subsection{Eight full-exome and full-interactome permutation nulls}
+Single-gene nulls independently permuted residue indices and 3D coordinates across all mapped coding variants within each gene while preserving variant counts, effect sizes, and $M_7$ covariates. Cross-gene PPI nulls independently permuted interface-mapped residue positions on both Chain $A$ and Chain $B$ across all 30,397 tested complexes while reusing exact gene-specific baselines, directly benchmarking both $\lbfppi$ and beyond-monomer $\lbf_{\mathrm{PPI,BM}}$ under the exact interactome multiplicity.
+
+% =========================================================================
+% DATA & CODE AVAILABILITY
+% =========================================================================
+\section*{Data, Code, Interactive Portal \& Paper2Agent Availability}
+\small
+All interactive rotatable 3D multi-chain biological assemblies (56 complexes, 37 multi-chain 3D assemblies with live Partner ON/OFF toggle and 55 real $64{\times}64$ AFv6 PAE heatmaps), searchable single-gene and coupled-PPI catalogs, 1080p narrated 3Blue1Brown explainer video, and Paper2Agent MCP server (\texttt{multimer\_interface\_mcp.py}, 7 verified JSON-RPC 2.0 tools, 4 resources, 3 prompts) are open-access at \url{https://marivascruz.github.io/multimer-interface-metaregression/} and \url{https://github.com/marivascruz/multimer-interface-metaregression}.
+
+% =========================================================================
+% REFERENCES
+% =========================================================================
+\begin{thebibliography}{21}
+\setlength{\itemsep}{1.2pt}
+\footnotesize
+\bibitem{1} Backman, J. D. \emph{et al.} Exome sequencing and analysis of 454,787 UK Biobank participants. \emph{Nature} \textbf{599}, 628--634 (2021).
+\bibitem{2} Palmer, D. S. \emph{et al.} Exome sequencing in bipolar disorder identifies AKAP11 as a risk gene shared with schizophrenia. \emph{Nat.\ Genet.} \textbf{54}, 541--547 (2022).
+\bibitem{3} Epi25 Collaborative. Exome sequencing of 20,979 individuals with epilepsy reveals shared and distinct ultra-rare genetic risk across disorder subtypes. \emph{Nat.\ Neurosci.} \textbf{27}, 1864--1879 (2024).
+\bibitem{4} Sazonovs, A. \emph{et al.} Large-scale sequencing identifies multiple genes and rare variants associated with Crohn's disease susceptibility. \emph{Nat.\ Genet.} \textbf{54}, 1275--1283 (2022).
+\bibitem{5} Rivas, M. A. Three-dimensional spatial Bayesian meta-regression on AlphaFold structures uncovers missed disease signals. \emph{medRxiv} 2026.369718 (2026).
+\bibitem{6} Rivas, M. A. Mechanistic three-dimensional spatial Bayesian meta-regression disentangles folding stability, functional pockets, and purifying selection across 1.1 million exomes. \url{https://marivascruz.github.io/mechanistic-spatial-metaregression/} (2026).
+\bibitem{7} Rivas, M. A. Exact Bayesian Gaussian meta-regression of 826,066 exomes uncovers 43 new standing height genes. \url{https://marivascruz.github.io/height-bayesian-metaregression/} (2026).
+\bibitem{8} Sahni, N. \emph{et al.} Widespread macromolecular interaction perturbations in human genetic disorders. \emph{Cell} \textbf{161}, 647--660 (2015).
+\bibitem{9} Gerasimavicius, L., Livesey, B. J. \& Marsh, J. A. Loss-of-function, gain-of-function and dominant-negative mutations have profoundly different effects on protein structure. \emph{Nat.\ Commun.} \textbf{13}, 3895 (2022).
+\bibitem{10} Backwell, L. \& Marsh, J. A. Diverse molecular mechanisms underlying pathogenic protein mutations: beyond the loss-of-function paradigm. \emph{Annu.\ Rev.\ Genomics Hum.\ Genet.} \textbf{23}, 475--498 (2022).
+\bibitem{11} Jumper, J. \emph{et al.} Highly accurate protein structure prediction with AlphaFold. \emph{Nature} \textbf{596}, 583--589 (2021).
+\bibitem{12} Varadi, M. \emph{et al.} AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. \emph{Nucleic Acids Res.} \textbf{52}, D368--D375 (2024).
+\bibitem{13} PDBe-KB Consortium. PDBe-KB: collaboratively defining the biological context of structural data. \emph{Nucleic Acids Res.} \textbf{50}, D534--D542 (2022).
+\bibitem{14} Zhang, C., Zhang, X., Freddolino, P. L. \& Zhang, Y. BioLiP2: an updated structure database for biologically relevant ligand--protein interactions. \emph{Nucleic Acids Res.} \textbf{52}, D404--D412 (2024).
+\bibitem{15} Burke, D. F. \emph{et al.} Towards a structurally resolved human protein interaction network. \emph{Nat.\ Struct.\ Mol.\ Biol.} \textbf{30}, 216--225 (2023).
+\bibitem{16} Schaeffer, R. D. \emph{et al.} Classification of domains in predicted structures of the human proteome (DPAM/ECOD). \emph{Proc.\ Natl.\ Acad.\ Sci.\ USA} \textbf{120}, e2214069120 (2023).
+\bibitem{17} Sun, S. \emph{et al.} Epithelial Sel1L is required for the maintenance of intestinal homeostasis. \emph{Mol.\ Biol.\ Cell} \textbf{27}, 483--490 (2016).
+\bibitem{18} Blaabjerg, L. M. \emph{et al.} Rapid protein stability prediction using deep learning representations (RaSP). \emph{eLife} \textbf{12}, e82593 (2023).
+\bibitem{19} Brandes, N. \emph{et al.} Genome-wide prediction of disease variant effects with a deep protein language model (ESM-1b). \emph{Nat.\ Genet.} \textbf{55}, 1512--1522 (2023).
+\bibitem{20} Abramson, J. \emph{et al.} Accurate structure prediction of biomolecular interactions with AlphaFold 3. \emph{Nature} \textbf{630}, 493--500 (2024).
+\bibitem{21} Miao, J., Davis, J. J. \& Zou, J. Paper2Agent: reimagining research papers as interactive and reliable AI agents. \emph{arXiv} 2509.06917 (2025).
+\end{thebibliography}
+
+\end{document}

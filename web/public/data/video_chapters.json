@@ -1,0 +1,57 @@
+{
+  "title": "Quaternary Biological Assemblies, PPI/DNA Interfaces & PAE-Weighted 3D Meta-Regression",
+  "duration_sec": 263.17,
+  "duration_mmss": "4:23",
+  "size_mb": 17.83,
+  "chapters": [
+    {
+      "index": 1,
+      "title": "Beyond the Solitary Monomer",
+      "start_sec": 0.0,
+      "start_mmss": "0:00",
+      "duration_sec": 38.28
+    },
+    {
+      "index": 2,
+      "title": "Human Quaternary Atlas & Empirical PAE Calibration",
+      "start_sec": 38.28,
+      "start_mmss": "0:38",
+      "duration_sec": 44.26
+    },
+    {
+      "index": 3,
+      "title": "Four Quaternary Channels & Cross-Gene Coupling",
+      "start_sec": 82.54,
+      "start_mmss": "1:23",
+      "duration_sec": 36.72
+    },
+    {
+      "index": 4,
+      "title": "Eight Permutation Nulls & 3-Way Discovery Power",
+      "start_sec": 119.27,
+      "start_mmss": "1:59",
+      "duration_sec": 37.01
+    },
+    {
+      "index": 5,
+      "title": "Standing Height: Rotating Multi-Chain PPI Assemblies",
+      "start_sec": 156.28,
+      "start_mmss": "2:36",
+      "duration_sec": 35.69
+    },
+    {
+      "index": 6,
+      "title": "Disease Interfaces: Epilepsy, IBD & Bipolar Disorder",
+      "start_sec": 191.97,
+      "start_mmss": "3:12",
+      "duration_sec": 39.15
+    },
+    {
+      "index": 7,
+      "title": "Interface Biophysics, Drug Targeting & Open Paper2Agent",
+      "start_sec": 231.12,
+      "start_mmss": "3:51",
+      "duration_sec": 32.07
+    }
+  ]
+}

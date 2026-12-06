@@ -1,0 +1,405 @@
+{
+  "atlas": {
+    "n_proteins_any_interface": 8072,
+    "n_proteins_heteromer_ppi": 6702,
+    "n_proteins_homomer": 3456,
+    "n_proteins_dna": 614,
+    "n_proteins_rna": 697,
+    "n_proteins_peptide": 728,
+    "n_total_bidirectional_ppi_pairs": 9793,
+    "n_exp_pdb_ppi_pairs": 8293,
+    "n_afm_novel_ppi_pairs": 1500,
+    "n_afm_new_proteins": 934,
+    "n_dpam_proteins": 19328,
+    "n_dpam_domains": 45873,
+    "n_dpam_multidomain_ge2": 9715,
+    "n_real_full_pae_matrices": 899
+  },
+  "pae_calibration": {
+    "n_real_full_pae_proteins_benchmarked": 837,
+    "n_multidomain_proteins_benchmarked": 611,
+    "same_dpam_domain_pae_mean_A": 6.23,
+    "same_dpam_domain_pae_median_A": 4.0,
+    "same_dpam_domain_pae_p90_A": 15.0,
+    "diff_dpam_domain_pae_mean_A": 16.07,
+    "diff_dpam_domain_pae_median_A": 16.0,
+    "diff_dpam_domain_close15A_pae_mean_A": 4.15,
+    "diff_dpam_domain_close15A_frac_high_pae15": 0.0572,
+    "diff_dpam_domain_close15A_frac_coupled_pae6": 0.8611,
+    "disordered_close15A_pae_mean_A": 12.7,
+    "euc_close15A_total_pairs_sampled": 1047008,
+    "euc_close15A_phantom_linker_frac_pae_gt15": 0.0367,
+    "spearman_raw_euc_vs_true_D_pae": 0.8414,
+    "spearman_dpam_calibrated_vs_true_D_pae": 0.8607,
+    "elapsed_sec": 1.5
+  },
+  "aggregate_calibration": {
+    "total_single_gene_permuted": 65303,
+    "total_quat_cond_fp": 6,
+    "agg_quat_cond_fpr": 9.2e-05,
+    "total_quat_beyond_mono_fp": 1,
+    "agg_quat_beyond_mono_fpr": 1.5e-05,
+    "total_ppi_complexes_permuted": 30397,
+    "total_ppi_cond_fp": 2,
+    "agg_ppi_cond_fpr": 6.6e-05,
+    "total_ppi_beyond_mono_fp": 1,
+    "agg_ppi_beyond_mono_fpr": 3.3e-05
+  },
+  "aggregate_power": {
+    "total_unique_flat_ge2": 317,
+    "total_unique_mono_ge2": 331,
+    "total_unique_quat_ge2": 342,
+    "total_rescued_vs_flat": 38,
+    "total_rescued_vs_mono": 20,
+    "total_striking_beyond_mono": 17,
+    "total_coupled_ppi_sig_ge2": 9,
+    "total_coupled_ppi_beyond_mono_ge2": 0,
+    "total_coupled_ppi_synergistic_ge2": 4
+  },
+  "cohorts": {
+    "height": {
+      "calibration": {
+        "med_z_raw": 0.004272855325336241,
+        "mad_z_raw": 1.0301099009518144,
+        "lam_meta": 1.0611264080389569,
+        "mu_meta": -0.0012112751082846648,
+        "gene_level_lambda_gc": 1.409674597917847,
+        "tau0_null_sd": 0.01,
+        "n_genes": 19009,
+        "elapsed_sec": 50.1
+      },
+      "benchmark": {
+        "trait": "Standing_Height",
+        "n_unique_genes_tested": 19004,
+        "n_unique_flat_ge2": 204,
+        "n_unique_mono_ge2": 216,
+        "n_unique_quat_ge2": 221,
+        "n_rescued_vs_flat": 23,
+        "n_rescued_vs_mono": 11,
+        "n_striking_beyond_mono_ge1_5": 5,
+        "n_q1_hetero_beyond_mono": 0,
+        "n_q2_homomer_beyond_mono": 1,
+        "n_q3_dnarna_beyond_mono": 0,
+        "n_q4_pae_beyond_mono": 4,
+        "rescued_vs_mono_genes": [
+          "NELFA",
+          "PLVAP",
+          "FURIN",
+          "GAB1",
+          "DDB1",
+          "TET2",
+          "B4GALT3",
+          "ZNF462",
+          "MECP2",
+          "RPS6KA3",
+          "FGD4"
+        ],
+        "top_beyond_mono_genes": [
+          "PCSK5",
+          "PLVAP",
+          "FRG2B",
+          "EMSY",
+          "ZNF462"
+        ]
+      },
+      "perm_null": {
+        "cohort": "Standing_Height",
+        "n_genes_permuted": 17440,
+        "n_genes_with_exp_or_afm_iface": 8078,
+        "perm_med_mono_cond": -0.306,
+        "perm_med_quat_cond": -0.3619,
+        "perm_med_quat_beyond_mono": -0.3657,
+        "perm_p99_quat_cond": 0.4791,
+        "perm_p99_quat_beyond_mono": 0.3266,
+        "perm_max_quat_cond": 2.7286,
+        "perm_max_quat_beyond_mono": 1.7052,
+        "perm_n_mono_cond_ge2": 1,
+        "perm_n_quat_cond_ge2": 3,
+        "perm_n_quat_beyond_mono_ge2": 0,
+        "perm_n_iface_beyond_mono_ge2": 1,
+        "perm_fpr_mono_cond_ge2": 5.7e-05,
+        "perm_fpr_quat_cond_ge2": 0.000172,
+        "perm_fpr_quat_beyond_mono_ge2": 0.0,
+        "perm_fpr_iface_beyond_mono_ge2": 0.000124
+      },
+      "ppi_perm_null": {
+        "cohort": "Standing_Height",
+        "n_ppi_complexes_permuted": 9402,
+        "perm_med_ppi_cond_m7": -0.715,
+        "perm_p99_ppi_cond_m7": 0.4027,
+        "perm_max_ppi_cond_m7": 2.1972,
+        "perm_n_ppi_ge2": 2,
+        "perm_n_ppi_bm_ge2": 1,
+        "perm_n_ppi_synergy_ge2": 1,
+        "perm_fpr_ppi_ge2": 0.000213,
+        "perm_fpr_ppi_bm_ge2": 0.000106
+      },
+      "n_ppi_tested": 9402,
+      "n_ppi_sig_ge2": 7,
+      "n_ppi_beyond_mono_ge2": 0,
+      "n_ppi_synergistic_ge2": 2
+    },
+    "bipolar": {
+      "calibration": [
+        {
+          "group": "meta",
+          "n_genes": 18035,
+          "phi_c": 18.7206,
+          "tau0": 0.025,
+          "n_strata": 646,
+          "elapsed_sec": 167.4
+        }
+      ],
+      "benchmark": {
+        "trait": "BipEx_v2",
+        "n_unique_genes_tested": 18034,
+        "n_unique_flat_ge2": 19,
+        "n_unique_mono_ge2": 18,
+        "n_unique_quat_ge2": 18,
+        "n_rescued_vs_flat": 1,
+        "n_rescued_vs_mono": 1,
+        "n_striking_beyond_mono_ge1_5": 3,
+        "n_q1_hetero_beyond_mono": 2,
+        "n_q2_homomer_beyond_mono": 2,
+        "n_q3_dnarna_beyond_mono": 0,
+        "n_q4_pae_beyond_mono": 1,
+        "rescued_vs_mono_genes": [
+          "HEATR3"
+        ],
+        "top_beyond_mono_genes": [
+          "MPDZ",
+          "RFX5",
+          "FOSB"
+        ]
+      },
+      "perm_null": {
+        "cohort": "BipEx_v2",
+        "n_genes_permuted": 16529,
+        "n_genes_with_exp_or_afm_iface": 7618,
+        "perm_med_mono_cond": -0.0401,
+        "perm_med_quat_cond": -0.0587,
+        "perm_med_quat_beyond_mono": -0.0593,
+        "perm_p99_quat_cond": 0.4231,
+        "perm_p99_quat_beyond_mono": 0.3486,
+        "perm_max_quat_cond": 1.8896,
+        "perm_max_quat_beyond_mono": 1.5259,
+        "perm_n_mono_cond_ge2": 0,
+        "perm_n_quat_cond_ge2": 0,
+        "perm_n_quat_beyond_mono_ge2": 0,
+        "perm_n_iface_beyond_mono_ge2": 0,
+        "perm_fpr_mono_cond_ge2": 0.0,
+        "perm_fpr_quat_cond_ge2": 0.0,
+        "perm_fpr_quat_beyond_mono_ge2": 0.0,
+        "perm_fpr_iface_beyond_mono_ge2": 0.0
+      },
+      "ppi_perm_null": {
+        "cohort": "BipEx_v2",
+        "n_ppi_complexes_permuted": 7895,
+        "perm_med_ppi_cond_m7": -0.1802,
+        "perm_p99_ppi_cond_m7": 0.4839,
+        "perm_max_ppi_cond_m7": 1.6036,
+        "perm_n_ppi_ge2": 0,
+        "perm_n_ppi_bm_ge2": 0,
+        "perm_n_ppi_synergy_ge2": 0,
+        "perm_fpr_ppi_ge2": 0.0,
+        "perm_fpr_ppi_bm_ge2": 0.0
+      },
+      "n_ppi_tested": 7895,
+      "n_ppi_sig_ge2": 0,
+      "n_ppi_beyond_mono_ge2": 0,
+      "n_ppi_synergistic_ge2": 0
+    },
+    "ibd": {
+      "calibration": [
+        {
+          "group": "CD",
+          "n_genes": 16921,
+          "phi_c": 33.3053,
+          "tau0": 0.025,
+          "n_strata": 54,
+          "elapsed_sec": 83.7
+        },
+        {
+          "group": "IBD",
+          "n_genes": 17033,
+          "phi_c": 32.5245,
+          "tau0": 0.025,
+          "n_strata": 47,
+          "elapsed_sec": 94.2
+        },
+        {
+          "group": "UC",
+          "n_genes": 16875,
+          "phi_c": 68.206,
+          "tau0": 0.025,
+          "n_strata": 50,
+          "elapsed_sec": 86.9
+        }
+      ],
+      "benchmark": {
+        "trait": "IBD_CD_UC",
+        "n_unique_genes_tested": 17033,
+        "n_unique_flat_ge2": 49,
+        "n_unique_mono_ge2": 49,
+        "n_unique_quat_ge2": 54,
+        "n_rescued_vs_flat": 9,
+        "n_rescued_vs_mono": 6,
+        "n_striking_beyond_mono_ge1_5": 5,
+        "n_q1_hetero_beyond_mono": 1,
+        "n_q2_homomer_beyond_mono": 3,
+        "n_q3_dnarna_beyond_mono": 1,
+        "n_q4_pae_beyond_mono": 0,
+        "rescued_vs_mono_genes": [
+          "CDAN1",
+          "TFDP2",
+          "PTBP1",
+          "H3-5",
+          "S100A1",
+          "TNKS2"
+        ],
+        "top_beyond_mono_genes": [
+          "NPRL3",
+          "ACAP1",
+          "CCL15-CCL14",
+          "TPCN2",
+          "RRP7A"
+        ]
+      },
+      "perm_null": {
+        "cohort": "IBD",
+        "n_genes_permuted": 15665,
+        "n_genes_with_exp_or_afm_iface": 7149,
+        "perm_med_mono_cond": -0.0483,
+        "perm_med_quat_cond": -0.065,
+        "perm_med_quat_beyond_mono": -0.066,
+        "perm_p99_quat_cond": 0.4167,
+        "perm_p99_quat_beyond_mono": 0.3293,
+        "perm_max_quat_cond": 2.7226,
+        "perm_max_quat_beyond_mono": 2.7226,
+        "perm_n_mono_cond_ge2": 1,
+        "perm_n_quat_cond_ge2": 2,
+        "perm_n_quat_beyond_mono_ge2": 1,
+        "perm_n_iface_beyond_mono_ge2": 1,
+        "perm_fpr_mono_cond_ge2": 6.4e-05,
+        "perm_fpr_quat_cond_ge2": 0.000128,
+        "perm_fpr_quat_beyond_mono_ge2": 6.4e-05,
+        "perm_fpr_iface_beyond_mono_ge2": 0.00014
+      },
+      "ppi_perm_null": {
+        "cohort": "IBD",
+        "n_ppi_complexes_permuted": 6854,
+        "perm_med_ppi_cond_m7": -0.1726,
+        "perm_p99_ppi_cond_m7": 0.5888,
+        "perm_max_ppi_cond_m7": 1.5392,
+        "perm_n_ppi_ge2": 0,
+        "perm_n_ppi_bm_ge2": 0,
+        "perm_n_ppi_synergy_ge2": 0,
+        "perm_fpr_ppi_ge2": 0.0,
+        "perm_fpr_ppi_bm_ge2": 0.0
+      },
+      "n_ppi_tested": 6854,
+      "n_ppi_sig_ge2": 1,
+      "n_ppi_beyond_mono_ge2": 0,
+      "n_ppi_synergistic_ge2": 1
+    },
+    "epilepsy": {
+      "calibration": [
+        {
+          "group": "DEE",
+          "n_genes": 16628,
+          "phi_c": 20.7425,
+          "tau0": 0.025,
+          "n_strata": 7,
+          "elapsed_sec": 77.8
+        },
+        {
+          "group": "EPI",
+          "n_genes": 17191,
+          "phi_c": 19.5957,
+          "tau0": 0.025,
+          "n_strata": 4,
+          "elapsed_sec": 95.5
+        },
+        {
+          "group": "GGE",
+          "n_genes": 16757,
+          "phi_c": 98.1826,
+          "tau0": 0.025,
+          "n_strata": 6,
+          "elapsed_sec": 85.7
+        },
+        {
+          "group": "NAFE",
+          "n_genes": 16889,
+          "phi_c": 14.593,
+          "tau0": 0.025,
+          "n_strata": 4,
+          "elapsed_sec": 87.7
+        }
+      ],
+      "benchmark": {
+        "trait": "Epi25_All",
+        "n_unique_genes_tested": 17190,
+        "n_unique_flat_ge2": 45,
+        "n_unique_mono_ge2": 48,
+        "n_unique_quat_ge2": 49,
+        "n_rescued_vs_flat": 5,
+        "n_rescued_vs_mono": 2,
+        "n_striking_beyond_mono_ge1_5": 4,
+        "n_q1_hetero_beyond_mono": 0,
+        "n_q2_homomer_beyond_mono": 3,
+        "n_q3_dnarna_beyond_mono": 1,
+        "n_q4_pae_beyond_mono": 0,
+        "rescued_vs_mono_genes": [
+          "DHDDS",
+          "MINDY2"
+        ],
+        "top_beyond_mono_genes": [
+          "DAPK3",
+          "CPSF1",
+          "PGC",
+          "CDAN1"
+        ]
+      },
+      "perm_null": {
+        "cohort": "Epi25_EPI",
+        "n_genes_permuted": 15669,
+        "n_genes_with_exp_or_afm_iface": 7053,
+        "perm_med_mono_cond": -0.0261,
+        "perm_med_quat_cond": -0.0384,
+        "perm_med_quat_beyond_mono": -0.0387,
+        "perm_p99_quat_cond": 0.3044,
+        "perm_p99_quat_beyond_mono": 0.2736,
+        "perm_max_quat_cond": 2.1627,
+        "perm_max_quat_beyond_mono": 1.377,
+        "perm_n_mono_cond_ge2": 1,
+        "perm_n_quat_cond_ge2": 1,
+        "perm_n_quat_beyond_mono_ge2": 0,
+        "perm_n_iface_beyond_mono_ge2": 0,
+        "perm_fpr_mono_cond_ge2": 6.4e-05,
+        "perm_fpr_quat_cond_ge2": 6.4e-05,
+        "perm_fpr_quat_beyond_mono_ge2": 0.0,
+        "perm_fpr_iface_beyond_mono_ge2": 0.0
+      },
+      "ppi_perm_null": {
+        "cohort": "Epi25_EPI",
+        "n_ppi_complexes_permuted": 6246,
+        "perm_med_ppi_cond_m7": -0.1131,
+        "perm_p99_ppi_cond_m7": 0.4533,
+        "perm_max_ppi_cond_m7": 1.5472,
+        "perm_n_ppi_ge2": 0,
+        "perm_n_ppi_bm_ge2": 0,
+        "perm_n_ppi_synergy_ge2": 0,
+        "perm_fpr_ppi_ge2": 0.0,
+        "perm_fpr_ppi_bm_ge2": 0.0
+      },
+      "n_ppi_tested": 6246,
+      "n_ppi_sig_ge2": 1,
+      "n_ppi_beyond_mono_ge2": 0,
+      "n_ppi_synergistic_ge2": 1
+    }
+  },
+  "n_3d_complex_spotlights": 56,
+  "n_3d_multichain_resolved": 37,
+  "n_3d_with_real_pae_heatmap": 55
+}

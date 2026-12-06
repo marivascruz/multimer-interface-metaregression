@@ -1,0 +1,115 @@
+{
+  "schema": "paper2agent/v1",
+  "site_id": "multimer-interface-metaregression",
+  "server_name": "multimer-interface-metaregression-paper2agent",
+  "version": "1.0.0",
+  "protocol": "MCP (JSON-RPC 2.0 over stdio)",
+  "protocol_version": "2024-11-05",
+  "paper": {
+    "title": "Biological Assemblies, PPI/DNA Interfaces, and PAE-Weighted 3D Spatial Bayesian Meta-Regression Reveal Quaternary Disease Signals Beyond Monomer Models",
+    "authors": [
+      "Manuel A. Rivas"
+    ],
+    "affiliation": "Department of Biomedical Data Science, Stanford University",
+    "preprint_id": null,
+    "manuscript_pdf_url": "https://marivascruz.github.io/multimer-interface-metaregression/docs/multimer_interface_metaregression_manuscript.pdf",
+    "portal_url": "https://marivascruz.github.io/multimer-interface-metaregression/",
+    "repository_url": "https://github.com/marivascruz/multimer-interface-metaregression",
+    "package_url": "https://github.com/marivascruz/multimer-interface-metaregression"
+  },
+  "entrypoint": {
+    "language": "python3",
+    "script": "paper2agent/src/multimer_interface_mcp.py",
+    "raw_script_url": "https://raw.githubusercontent.com/marivascruz/multimer-interface-metaregression/main/paper2agent/src/multimer_interface_mcp.py",
+    "zero_dependency_stdlib": true,
+    "claude_mcp_add": "claude mcp add multimer-interface-metaregression-paper2agent --scope user -- python3 /path/to/multimer-interface-metaregression/paper2agent/src/multimer_interface_mcp.py",
+    "one_line_remote_install": "mkdir -p ~/.rivas-paper2agent && curl -fsSL https://raw.githubusercontent.com/marivascruz/multimer-interface-metaregression/main/paper2agent/src/multimer_interface_mcp.py -o ~/.rivas-paper2agent/multimer_interface_mcp.py && claude mcp add multimer-interface-metaregression-paper2agent --scope user -- python3 ~/.rivas-paper2agent/multimer_interface_mcp.py"
+  },
+  "capabilities": {
+    "tools": [
+      {
+        "name": "get_multimer_atlas_and_calibration",
+        "description": "Return proteome-wide multimer/PPI/DNA/PAE atlas coverage, empirical PAE calibration, and 8 permutation null FPRs."
+      },
+      {
+        "name": "compare_3way_flat_mono_quaternary",
+        "description": "Compare head-to-head discovery power across Flat (BBMR/BGMR-RE), Monomer 3D Spatial, Quaternary/Interface/PAE, and Coupled Cross-Gene PPIs."
+      },
+      {
+        "name": "search_quaternary_interface_discoveries",
+        "description": "Search single-gene quaternary PPI, Homomer, DNA/RNA, and PAE-weighted 3D discoveries across all 4 exome cohorts."
+      },
+      {
+        "name": "search_coupled_ppi_complexes",
+        "description": "Search cross-gene coupled two-protein PPI interface complexes (ppi-sBBMR & ppi-sBGMR-RE) across all 4 cohorts."
+      },
+      {
+        "name": "list_available_3d_complexes",
+        "description": "List all exported multi-chain 3D biological assemblies, PDB IDs, pDockQ, contact bridges, and PAE heatmaps."
+      },
+      {
+        "name": "inspect_3d_multimer_complex",
+        "description": "Inspect a spotlight 3D biological assembly with Chain A/B geometry, contact bridges, PAE domains, and top driving mutations."
+      },
+      {
+        "name": "compute_pae_weighted_distance_demo",
+        "description": "Compute exact PAE-weighted 3D distance D_PAE = sqrt(d^2 + PAE^2), PAE-gated interface weight, and cross-chain Schur synergy."
+      }
+    ],
+    "resources": [
+      {
+        "uri": "paper://multimer-interface-metaregression/summary",
+        "name": "Multimer Atlas, PAE Calibration & 3-Way Power Summary",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://multimer-interface-metaregression/permutation-nulls",
+        "name": "8 Full-Exome & Full-Interactome Permutation Null Audits",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://multimer-interface-metaregression/coupled-ppi-complexes",
+        "name": "Top Cross-Gene Coupled Two-Protein PPI Discoveries",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "paper://multimer-interface-metaregression/manuscript-links",
+        "name": "Manuscript PDF, Portal & Code Links",
+        "mimeType": "application/json"
+      }
+    ],
+    "prompts": [
+      {
+        "name": "audit_ppi_signals_beyond_monomer",
+        "description": "Identify the strongest heteromeric PPI, homomer, DNA/RNA, and PAE-domain signals strictly beyond monomer 3D spatial models."
+      },
+      {
+        "name": "inspect_biological_assembly",
+        "description": "Build a 3D multimer, PAE rigid-domain, and rare-variant dossier for any highlighted protein complex."
+      },
+      {
+        "name": "verify_pae_and_null_calibration",
+        "description": "Audit the empirical AlphaFold v6 PAE domain calibration and all 8 permutation nulls."
+      }
+    ]
+  },
+  "sample_prompts": [
+    "Identify the top heteromeric PPI and homomer biological-assembly signals strictly beyond monomer 3D pockets across Epilepsy, IBD, Bipolar, and Standing Height.",
+    "List cross-gene coupled two-protein PPI complexes with concordant rare-variant drivers on BOTH facing chains.",
+    "Inspect a flagship multi-chain 3D biological assembly and its real AlphaFold v6 PAE domain matrix.",
+    "Compute how PAE-weighted distance suppresses a phantom 10 A cross-linker contact with PAE = 22 A."
+  ],
+  "validation": {
+    "status": "PASSED",
+    "verified_at": "2026-12-06T05:25:43Z",
+    "self_test_checks": {
+      "proteins_with_interfaces": 8072,
+      "bidirectional_ppi_pairs": 9793,
+      "complexes_3d": 56,
+      "sample_complex": "height_ppi_PTH_PTH1R",
+      "pae_demo_D_PAE_A": 24.166,
+      "synergy_demo_log10BF": 1.9101
+    },
+    "verified_rpc_calls": 4
+  }
+}

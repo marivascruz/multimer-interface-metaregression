@@ -1,0 +1,18 @@
+{
+  "n_real_full_pae_proteins_benchmarked": 837,
+  "n_multidomain_proteins_benchmarked": 611,
+  "same_dpam_domain_pae_mean_A": 6.23,
+  "same_dpam_domain_pae_median_A": 4.0,
+  "same_dpam_domain_pae_p90_A": 15.0,
+  "diff_dpam_domain_pae_mean_A": 16.07,
+  "diff_dpam_domain_pae_median_A": 16.0,
+  "diff_dpam_domain_close15A_pae_mean_A": 4.15,
+  "diff_dpam_domain_close15A_frac_high_pae15": 0.0572,
+  "diff_dpam_domain_close15A_frac_coupled_pae6": 0.8611,
+  "disordered_close15A_pae_mean_A": 12.7,
+  "euc_close15A_total_pairs_sampled": 1047008,
+  "euc_close15A_phantom_linker_frac_pae_gt15": 0.0367,
+  "spearman_raw_euc_vs_true_D_pae": 0.8414,
+  "spearman_dpam_calibrated_vs_true_D_pae": 0.8607,
+  "elapsed_sec": 1.5
+}

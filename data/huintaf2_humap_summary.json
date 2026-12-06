@@ -1,0 +1,9 @@
+{
+  "n_complexes_indexed": 2259,
+  "n_complexes_pdockq_ge_050": 1309,
+  "n_novel_without_exp_pdb": 1673,
+  "n_unique_proteins": 2557,
+  "n_highconf_3d_pdbs_cached": 1481,
+  "out_size_mb": 0.28,
+  "elapsed_sec": 437.1
+}

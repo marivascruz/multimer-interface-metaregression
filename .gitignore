@@ -1,0 +1,26 @@
+# Large raw structural / PAE / PPI caches & intermediate build outputs
+data/*.h5
+data/*.parquet
+data/*.zip
+data/*.gz
+data/*.csv
+data/*.txt
+data/*.tsv
+data/humap_highconf_pdbs/
+data/pdb_assemblies_cache/
+results/*/*.tsv.gz
+results/*.parquet
+web/node_modules/
+/web/public/video/
+/web/public/docs/
+/web/public/figures/
+/video/
+manuscript/page_previews/
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.fls
+manuscript/*.fdb_latexmk
+__pycache__/
+*.pyc
+.DS_Store
