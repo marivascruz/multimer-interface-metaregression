@@ -101,7 +101,7 @@
   ],
   "validation": {
     "status": "PASSED",
-    "verified_at": "2026-12-06T05:22:48Z",
+    "verified_at": "2026-12-06T05:25:43Z",
     "self_test_checks": {
       "proteins_with_interfaces": 8072,
       "bidirectional_ppi_pairs": 9793,

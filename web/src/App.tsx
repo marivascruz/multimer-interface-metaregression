@@ -18,7 +18,14 @@ import {
   X,
 } from 'lucide-react'
 import { MathTex } from './components/MathTex'
-import { MultimerComplex3DData, MultimerComplex3DViewer } from './components/MultimerComplex3DViewer'
+import {
+  MultimerComplex3DData,
+  MultimerComplex3DViewer,
+  directionColorHex,
+  directionLabel,
+  formatVariantClinical,
+  resolveVariantDirection,
+} from './components/MultimerComplex3DViewer'
 
 interface ChapterItem {
   index: number
@@ -90,7 +97,7 @@ const FIGURES = [
     id: 'fig5',
     file: './figures/fig5_multichain_3d_complex_spotlights.png',
     title: 'Figure 5 · Multi-Chain 3D Biological Assembly & PAE Matrix Spotlights Across All Four Cohorts',
-    caption: 'Real multi-chain 3D experimental PDB and AlphaFold-Multimer complexes showing facing Chain A and Partner/DNA backbones, physical inter-chain contact bridges, driving rare missense alleles with counts or β/Z statistics, and paired real AlphaFold v6 PAE domain heatmaps.',
+    caption: 'Real multi-chain 3D experimental PDB and AlphaFold-Multimer complexes showing facing Chain A and Partner/DNA backbones, physical inter-chain contact bridges, driving rare missense alleles with exact odds ratios, allele frequencies, or cm/SD effects, and paired real AlphaFold v6 PAE domain heatmaps.',
   },
   {
     id: 'fig6',
@@ -108,6 +115,8 @@ export default function App() {
   const [selectedSpotId, setSelectedSpotId] = useState<string>('')
   const [spot3d, setSpot3d] = useState<MultimerComplex3DData | null>(null)
   const [loading3d, setLoading3d] = useState<boolean>(false)
+  const [ifaceOnlyTable, setIfaceOnlyTable] = useState<boolean>(false)
+  const [hoveredVarKey, setHoveredVarKey] = useState<string | null>(null)
 
   // Filters
   const [spotTrait, setSpotTrait] = useState<string>('all')
@@ -571,9 +580,9 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <MultimerComplex3DViewer data={spot3d} />
+                  <MultimerComplex3DViewer data={spot3d} highlightedKey={hoveredVarKey} />
 
-                  {/* Metrics + Top Driving Interface Mutations Table */}
+                  {/* Metrics + Top Driving Complex & Interface Mutations Table */}
                   <div className="rounded-2xl border border-slate-800 bg-[#080d1a] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
                       <div>
@@ -585,7 +594,7 @@ export default function App() {
                           {spot3d.pDockQ != null ? ` · pDockQ=${spot3d.pDockQ.toFixed(2)}` : ''}
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2 text-xs font-mono">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                         {spot3d.metrics.log10_BF_flat != null && (
                           <span className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
                             Flat: {spot3d.metrics.log10_BF_flat.toFixed(2)}
@@ -613,14 +622,45 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="mt-3 overflow-x-auto">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] font-mono text-slate-400">
+                        Top rare coding variants (direction calibrated by exact sample-size-adjusted allele frequency)
+                      </div>
+                      <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px] font-mono">
+                        <button
+                          type="button"
+                          onClick={() => setIfaceOnlyTable(false)}
+                          className={`px-2.5 py-0.5 rounded-md font-semibold transition ${
+                            !ifaceOnlyTable ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          All Top Variants
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIfaceOnlyTable(true)}
+                          className={`px-2.5 py-0.5 rounded-md font-semibold transition ${
+                            ifaceOnlyTable ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          Interface Only
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 overflow-x-auto">
                       <table className="w-full text-left text-xs font-mono">
                         <thead className="text-[11px] text-slate-400 border-b border-slate-800">
                           <tr>
                             <th className="py-1.5 pr-3">Chain</th>
                             <th className="py-1.5 pr-3">Mutation</th>
-                            <th className="py-1.5 pr-3">{spot3d.is_quant ? 'Effect (β / Z)' : 'Cases : Ctrl'}</th>
-                            <th className="py-1.5 pr-3">d_partner</th>
+                            <th className="py-1.5 pr-3">Site</th>
+                            <th className="py-1.5 pr-3">
+                              {spot3d.is_quant
+                                ? 'Height Effect (cm / SD)'
+                                : 'Odds Ratio · Case AF vs Ctrl AF (Cases:Ctrls)'}
+                            </th>
+                            <th className="py-1.5 pr-3">Direction</th>
                             <th className="py-1.5 pr-3">AM</th>
                             <th className="py-1.5 pr-3">RaSP ΔΔG</th>
                             <th className="py-1.5">ESM-1b</th>
@@ -628,32 +668,61 @@ export default function App() {
                         </thead>
                         <tbody className="divide-y divide-slate-800/60">
                           {spot3d.variants
-                            .filter((v) => v.in_interface)
+                            .filter((v) => (!ifaceOnlyTable ? true : v.in_interface))
                             .sort((a, b) => b.magnitude - a.magnitude)
-                            .slice(0, 8)
-                            .map((v, i) => (
-                              <tr key={`${v.chain}-${v.aa_change}-${i}`} className="hover:bg-slate-900/60">
-                                <td className="py-1.5 pr-3">
-                                  <span className={v.chain === 'B' ? 'text-fuchsia-300 font-bold' : 'text-cyan-300 font-bold'}>
-                                    {v.chain === 'A' ? spot3d.gene1 : spot3d.gene2}
-                                  </span>
-                                </td>
-                                <td className="py-1.5 pr-3 text-white font-semibold">{v.aa_change}</td>
-                                <td className="py-1.5 pr-3 text-slate-200">
-                                  {spot3d.is_quant && v.beta != null
-                                    ? `${v.beta >= 0 ? '+' : ''}${v.beta.toFixed(2)} SD (Z=${v.z?.toFixed(1)})`
-                                    : `${v.y ?? 0}:${v.c ?? 0}`}
-                                </td>
-                                <td className="py-1.5 pr-3 text-emerald-300">
-                                  {v.dist_partner_A != null ? `${v.dist_partner_A.toFixed(1)} Å` : 'Direct'}
-                                </td>
-                                <td className="py-1.5 pr-3 text-slate-300">{v.am != null ? v.am.toFixed(2) : '—'}</td>
-                                <td className={`py-1.5 pr-3 ${v.ddg != null && v.ddg >= 2.0 ? 'text-orange-300' : 'text-purple-300'}`}>
-                                  {v.ddg != null ? `${v.ddg >= 0 ? '+' : ''}${v.ddg.toFixed(1)}` : '—'}
-                                </td>
-                                <td className="py-1.5 text-slate-300">{v.esm1b != null ? v.esm1b.toFixed(1) : '—'}</td>
-                              </tr>
-                            ))}
+                            .slice(0, 10)
+                            .map((v, i) => {
+                              const dir = resolveVariantDirection(v, spot3d.is_quant)
+                              const dCol = directionColorHex(dir)
+                              const clin = formatVariantClinical(v, spot3d.is_quant)
+                              const vKey = `${v.chain}-${v.aa_change}`
+                              return (
+                                <tr
+                                  key={`${vKey}-${i}`}
+                                  onMouseEnter={() => setHoveredVarKey(vKey)}
+                                  onMouseLeave={() => setHoveredVarKey((prev) => (prev === vKey ? null : prev))}
+                                  className="hover:bg-slate-900/70 cursor-pointer"
+                                >
+                                  <td className="py-1.5 pr-3">
+                                    <span className={v.chain === 'B' ? 'text-fuchsia-300 font-bold' : 'text-cyan-300 font-bold'}>
+                                      {v.chain === 'A' ? spot3d.gene1 : spot3d.gene2}
+                                    </span>
+                                  </td>
+                                  <td className="py-1.5 pr-3 text-white font-semibold">{v.aa_change}</td>
+                                  <td className="py-1.5 pr-3 whitespace-nowrap">
+                                    <span className={v.in_interface ? 'text-emerald-300' : 'text-slate-400'}>
+                                      {v.in_interface ? '● Iface' : 'Domain'}
+                                    </span>
+                                    {v.dist_partner_A != null && (
+                                      <span className="ml-1 text-[10px] text-slate-500">
+                                        {v.dist_partner_A.toFixed(1)}Å
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-1.5 pr-3 text-slate-100 whitespace-nowrap">
+                                    <span className="font-bold">{clin.primary}</span>
+                                    {clin.detail && (
+                                      <span className="ml-1.5 text-[10.5px] text-slate-400">
+                                        · {clin.detail}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="py-1.5 pr-3 whitespace-nowrap">
+                                    <span
+                                      className="rounded px-1.5 py-0.5 text-[10.5px] font-bold"
+                                      style={{ color: dCol, backgroundColor: `${dCol}22` }}
+                                    >
+                                      {directionLabel(dir)}
+                                    </span>
+                                  </td>
+                                  <td className="py-1.5 pr-3 text-slate-300">{v.am != null ? v.am.toFixed(2) : '—'}</td>
+                                  <td className={`py-1.5 pr-3 ${v.ddg != null && v.ddg >= 2.0 ? 'text-orange-300' : 'text-purple-300'}`}>
+                                    {v.ddg != null ? `${v.ddg >= 0 ? '+' : ''}${v.ddg.toFixed(1)}` : '—'}
+                                  </td>
+                                  <td className="py-1.5 text-slate-300">{v.esm1b != null ? v.esm1b.toFixed(1) : '—'}</td>
+                                </tr>
+                              )
+                            })}
                         </tbody>
                       </table>
                     </div>
@@ -712,7 +781,7 @@ export default function App() {
                   <th className="py-2.5 px-3">Beyond Mono</th>
                   <th className="py-2.5 px-3">Chain A / B BF</th>
                   <th className="py-2.5 px-3">Synergy ΔBF</th>
-                  <th className="py-2.5 px-3">Z_A / Z_B</th>
+                  <th className="py-2.5 px-3">Chain Polarity</th>
                   <th className="py-2.5 px-3">Top Drivers (A | B)</th>
                 </tr>
               </thead>
@@ -741,8 +810,24 @@ export default function App() {
                       <td className={`py-2 px-3 font-bold ${syn > 0.2 ? 'text-amber-300' : 'text-slate-400'}`}>
                         {syn >= 0 ? '+' : ''}{syn.toFixed(2)}
                       </td>
-                      <td className="py-2 px-3 text-slate-300 whitespace-nowrap">
-                        {Number(r.z_chain1).toFixed(1)} / {Number(r.z_chain2).toFixed(1)}
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        {(() => {
+                          const s1 = Number(r.z_chain1 || 0)
+                          const s2 = Number(r.z_chain2 || 0)
+                          const isH = r.trait === 'height'
+                          const same = s1 * s2 >= 0
+                          const lbl = same
+                            ? isH
+                              ? s1 < 0 ? 'Both ↓ Shorter' : 'Both ↑ Taller'
+                              : s1 >= 0 ? 'Both ↑ Risk' : 'Both ↓ Protect'
+                            : 'Opposite'
+                          const cls = same
+                            ? (isH ? s1 < 0 : s1 >= 0)
+                              ? 'bg-rose-500/15 text-rose-300'
+                              : 'bg-sky-500/15 text-sky-300'
+                            : 'bg-slate-800 text-slate-400'
+                          return <span className={`px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${cls}`}>{lbl}</span>
+                        })()}
                       </td>
                       <td className="py-2 px-3 text-[10.5px] text-slate-400 max-w-xs truncate" title={`${r.top_vars_1} | ${r.top_vars_2}`}>
                         {r.top_vars_1 || '—'} <span className="text-slate-600">|</span> {r.top_vars_2 || '—'}

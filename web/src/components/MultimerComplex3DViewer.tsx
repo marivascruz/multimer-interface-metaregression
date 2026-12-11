@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Eye, EyeOff, Layers, Play, Pause, RotateCcw } from 'lucide-react'
 
+export type ComplexEffectDirection = 'risk' | 'protective' | 'shorter' | 'taller' | 'neutral'
+
 export interface ComplexVariant {
   aa_change: string
   aa_pos: number
@@ -12,11 +14,23 @@ export interface ComplexVariant {
   ddg?: number | null
   esm1b?: number | null
   beta?: number | null
-  z?: number | null
+  beta_sd?: number | null
+  beta_cm?: number | null
+  n_carriers?: number | null
+  z?: number | null // legacy internal field — never rendered
   y?: number | null
   c?: number | null
+  cases?: number | null
+  ctrls?: number | null
+  an_case?: number | null
+  an_ctrl?: number | null
+  af_case?: number | null
+  af_ctrl?: number | null
+  odds_ratio?: number | null
+  effect_direction?: ComplexEffectDirection
+  effect_text?: string | null
   magnitude: number
-  direction: number
+  direction: number | ComplexEffectDirection
   dom_id?: number
 }
 
@@ -51,22 +65,17 @@ export interface MultimerComplex3DData {
     n_rigid_domains?: number
     pae_source?: string
   }
-  // Chain A backbone (primary protein)
   chain_a_coords: [number, number, number][]
   chain_a_res: number[]
   chain_a_dom: number[]
   chain_a_iface_res: number[]
-  // Chain B / Partner / Homomer subunit / DNA-RNA backbone
   chain_b_label: string
   chain_b_type: 'protein' | 'homomer' | 'dna' | 'rna' | 'none'
   chain_b_coords: [number, number, number][]
   chain_b_res: number[]
   chain_b_iface_res: number[]
-  // Interface contact bridges (pairs of 3D endpoints [xyzA, xyzB])
   contact_bridges: [[number, number, number], [number, number, number]][]
-  // Rare exome variants on Chain A and (for coupled PPI) Chain B
   variants: ComplexVariant[]
-  // Optional compact real AlphaFold v6 PAE matrix (e.g. 64x64 uint8 values in Angstroms)
   pae_heatmap?: {
     size: number
     L: number
@@ -80,7 +89,142 @@ type ViewMode = 'chains' | 'interface' | 'pae_domains'
 
 const DOM_COLORS = ['#64748b', '#38bdf8', '#a855f7', '#2dd4bf', '#f59e0b', '#fb7185', '#4ade80']
 
-export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> = ({ data }) => {
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v)
+}
+
+export function formatAfPct(af: number): string {
+  const pct = af * 100
+  if (pct <= 0) return '0%'
+  if (pct >= 0.1) return `${pct.toFixed(2)}%`
+  if (pct >= 0.01) return `${pct.toFixed(3)}%`
+  if (pct >= 0.001) return `${pct.toFixed(4)}%`
+  return `${pct.toExponential(1)}%`
+}
+
+export function formatOddsRatio(orVal: number): string {
+  if (orVal >= 100) return 'OR >99×'
+  if (orVal >= 10) return `OR ${orVal.toFixed(0)}×`
+  if (orVal < 0.1) return `OR ${orVal.toFixed(2)}×`
+  return `OR ${orVal.toFixed(1)}×`
+}
+
+/** Ground-truth sample-size-adjusted variant direction: strictly af_case > af_ctrl / OR > 1 for diseases */
+export function resolveVariantDirection(
+  v: ComplexVariant,
+  isQuant: boolean
+): ComplexEffectDirection {
+  if (!isQuant) {
+    if (isFiniteNum(v.af_case) && isFiniteNum(v.af_ctrl) && v.af_case !== v.af_ctrl) {
+      return v.af_case > v.af_ctrl ? 'risk' : 'protective'
+    }
+    if (isFiniteNum(v.odds_ratio) && v.odds_ratio !== 1.0) {
+      return v.odds_ratio > 1.0 ? 'risk' : 'protective'
+    }
+    if (v.effect_direction) return v.effect_direction
+    if (typeof v.direction === 'string') return v.direction
+    if (isFiniteNum(v.direction)) return v.direction > 0 ? 'risk' : v.direction < 0 ? 'protective' : 'neutral'
+    return 'neutral'
+  }
+  const b = isFiniteNum(v.beta_cm)
+    ? v.beta_cm
+    : isFiniteNum(v.beta_sd)
+      ? v.beta_sd
+      : isFiniteNum(v.beta)
+        ? v.beta
+        : null
+  if (b !== null) return b < 0 ? 'shorter' : b > 0 ? 'taller' : 'neutral'
+  if (v.effect_direction) return v.effect_direction
+  if (typeof v.direction === 'string') return v.direction
+  if (isFiniteNum(v.direction)) return v.direction < 0 ? 'shorter' : v.direction > 0 ? 'taller' : 'neutral'
+  return 'neutral'
+}
+
+export function directionLabel(dir: ComplexEffectDirection): string {
+  switch (dir) {
+    case 'risk':
+      return '↑ Risk'
+    case 'protective':
+      return '↓ Protect'
+    case 'shorter':
+      return '↓ Shorter'
+    case 'taller':
+      return '↑ Taller'
+    default:
+      return 'Neutral'
+  }
+}
+
+export function directionColorHex(dir: ComplexEffectDirection): string {
+  if (dir === 'risk' || dir === 'shorter') return '#fb7185' // coral-red risk / shorter
+  if (dir === 'protective') return '#38bdf8' // sky-teal protective
+  if (dir === 'taller') return '#34d399' // emerald taller
+  return '#94a3b8'
+}
+
+export function formatVariantClinical(
+  v: ComplexVariant,
+  isQuant: boolean
+): { primary: string; detail: string | null } {
+  if (isQuant) {
+    const sd = isFiniteNum(v.beta_sd) ? v.beta_sd : isFiniteNum(v.beta) ? v.beta : null
+    const cm = isFiniteNum(v.beta_cm) ? v.beta_cm : sd !== null ? sd * 6.5 : null
+    const primary =
+      sd !== null && cm !== null
+        ? `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm (${sd >= 0 ? '+' : '−'}${Math.abs(sd).toFixed(2)} SD)`
+        : cm !== null
+          ? `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm`
+          : sd !== null
+            ? `${sd >= 0 ? '+' : '−'}${Math.abs(sd).toFixed(2)} SD`
+            : v.effect_text || directionLabel(resolveVariantDirection(v, true))
+    const detail = isFiniteNum(v.n_carriers)
+      ? v.n_carriers === 1
+        ? '1 carrier'
+        : `${v.n_carriers} carriers`
+      : null
+    return { primary, detail }
+  }
+
+  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
+  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  const counts = cases !== null && ctrls !== null ? `${cases}:${ctrls}` : null
+  const afText =
+    isFiniteNum(v.af_case) && isFiniteNum(v.af_ctrl)
+      ? `Case ${formatAfPct(v.af_case)} vs Ctrl ${formatAfPct(v.af_ctrl)}`
+      : null
+  const primary = isFiniteNum(v.odds_ratio)
+    ? formatOddsRatio(v.odds_ratio)
+    : v.effect_text || (counts ? `${counts}` : directionLabel(resolveVariantDirection(v, false)))
+  const detail =
+    afText && counts ? `${afText} (${counts})` : afText || (counts ? `Cases:Ctrls ${counts}` : null)
+  return { primary, detail }
+}
+
+export function formatVariantPill(v: ComplexVariant, isQuant: boolean): string {
+  const dir = resolveVariantDirection(v, isQuant)
+  if (isQuant) {
+    const sd = isFiniteNum(v.beta_sd) ? v.beta_sd : isFiniteNum(v.beta) ? v.beta : null
+    const cm = isFiniteNum(v.beta_cm) ? v.beta_cm : sd !== null ? sd * 6.5 : null
+    if (cm !== null) {
+      const arrow = cm < 0 ? '↓' : cm > 0 ? '↑' : ''
+      return `${cm >= 0 ? '+' : '−'}${Math.abs(cm).toFixed(1)} cm${arrow ? ` ${arrow}` : ''}`
+    }
+    return directionLabel(dir)
+  }
+  const arrow = dir === 'risk' ? '↑' : dir === 'protective' ? '↓' : ''
+  if (isFiniteNum(v.odds_ratio)) {
+    return `${formatOddsRatio(v.odds_ratio)}${arrow ? ` ${arrow}` : ''}`
+  }
+  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
+  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  if (cases !== null && ctrls !== null) return `${cases}:${ctrls}${arrow ? ` ${arrow}` : ''}`
+  return directionLabel(dir)
+}
+
+export const MultimerComplex3DViewer: React.FC<{
+  data: MultimerComplex3DData
+  highlightedKey?: string | null
+}> = ({ data, highlightedKey = null }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const paeRef = useRef<HTMLCanvasElement | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('chains')
@@ -155,7 +299,7 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
     for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
 
     const [cx, cy, cz] = bounds.center
-    const scalePx = (Math.min(W, H) * 0.42) / Math.max(bounds.scale, 1)
+    const scalePx = (Math.min(W, H) * 0.43) / Math.max(bounds.scale, 1)
     const cyaw = Math.cos(rot.yaw), syaw = Math.sin(rot.yaw)
     const cp = Math.cos(rot.pitch), sp = Math.sin(rot.pitch)
 
@@ -169,7 +313,6 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
       return [W * 0.5 + x1 * scalePx * persp, H * 0.5 - y2 * scalePx * persp, z2]
     }
 
-    // Draw backbone segments helper
     const drawChain = (
       coords: [number, number, number][],
       resIds: number[],
@@ -222,7 +365,6 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
       }
     }
 
-    // Draw Chain B first (if toggled on), then bridges, then Chain A, then depth-sorted variants
     if (showPartner && data.chain_b_coords && data.chain_b_coords.length >= 2) {
       drawChain(data.chain_b_coords, data.chain_b_res || [], [], ifaceSetB, true)
     }
@@ -245,7 +387,7 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
 
     drawChain(data.chain_a_coords, data.chain_a_res || [], data.chain_a_dom || [], ifaceSetA, false)
 
-    // Depth-sorted variants
+    // Depth-sorted variants colored strictly by exact sample-size-adjusted direction
     const visibleVars = (data.variants || []).filter((v) => showPartner || v.chain === 'A')
     const mappedV = visibleVars.map((v) => {
       const [px, py, pz] = proj(v.coord)
@@ -256,83 +398,148 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
     const projList: { x: number; y: number; r: number; v: ComplexVariant }[] = []
     for (const item of mappedV) {
       const { v, px, py } = item
-      const isTop = v.in_interface && v.magnitude >= 1.2
-      const rad = v.in_interface ? Math.min(9.5, 4.5 + Math.sqrt(Math.max(v.magnitude, 0)) * 1.4) : 3.2
-      let fill = '#94a3b8'
-      if (v.in_interface) {
-        if (v.chain === 'B') {
-          fill = '#e879f9'
-        } else if (data.is_quant) {
-          fill = v.direction >= 0 ? '#34d399' : '#fb7185'
-        } else {
-          fill = v.direction >= 0 ? '#f97316' : '#38bdf8'
-        }
-      } else if (viewMode === 'pae_domains' && v.dom_id) {
-        fill = DOM_COLORS[v.dom_id % DOM_COLORS.length]
+      const dir = resolveVariantDirection(v, data.is_quant)
+      const dirCol = directionColorHex(dir)
+      const vKey = `${v.chain}-${v.aa_change}`
+      const isHighlight = highlightedKey === vKey || hovered?.aa_change === v.aa_change
+      const isProminent = v.in_interface || v.magnitude >= 2.0
+      const baseRad = isProminent
+        ? Math.min(9.5, 4.4 + Math.sqrt(Math.max(v.magnitude, 0)) * 1.4)
+        : 3.3
+      const rad = isHighlight ? baseRad + 2.4 : baseRad
+
+      const fill =
+        viewMode === 'pae_domains' && !v.in_interface && v.magnitude < 2.0 && v.dom_id
+          ? DOM_COLORS[v.dom_id % DOM_COLORS.length]
+          : dirCol
+
+      if (isHighlight) {
+        ctx.beginPath()
+        ctx.arc(px, py, rad + 5.5, 0, Math.PI * 2)
+        ctx.strokeStyle = '#fbbf24'
+        ctx.lineWidth = 1.8
+        ctx.setLineDash([3, 2])
+        ctx.stroke()
+        ctx.setLineDash([])
       }
+
       ctx.beginPath()
       ctx.arc(px, py, rad, 0, Math.PI * 2)
       ctx.fillStyle = fill
-      ctx.globalAlpha = v.in_interface ? 0.96 : 0.48
+      ctx.globalAlpha = v.in_interface ? 0.96 : v.magnitude >= 2.0 ? 0.92 : 0.45
       ctx.fill()
       ctx.globalAlpha = 1.0
-      ctx.strokeStyle = isTop ? '#ffffff' : 'rgba(15, 23, 42, 0.9)'
-      ctx.lineWidth = isTop ? 1.5 : 0.8
+      ctx.strokeStyle = isHighlight
+        ? '#ffffff'
+        : v.in_interface
+          ? '#ffffff'
+          : v.magnitude >= 2.0
+            ? '#fbbf24'
+            : 'rgba(15, 23, 42, 0.9)'
+      ctx.lineWidth = isHighlight ? 2.2 : v.in_interface ? 1.5 : v.magnitude >= 2.0 ? 1.2 : 0.8
       ctx.stroke()
       projList.push({ x: px, y: py, r: rad + 3, v })
     }
     projectedRef.current = projList
 
-    // Label top 5 driving interface variants cleanly (both Chain A and Chain B if present)
-    const topLabels = [...visibleVars]
-      .filter((v) => v.in_interface)
-      .sort((a, b) => b.magnitude - a.magnitude)
-      .slice(0, 5)
-    ctx.font = '600 10.5px "JetBrains Mono", monospace'
-    const placedBoxes: [number, number, number, number][] = []
-    for (const v of topLabels) {
-      const [px, py] = proj(v.coord)
-      const statTxt = data.is_quant && v.beta != null
-        ? `${v.beta >= 0 ? '+' : ''}${v.beta.toFixed(2)}SD`
-        : v.y != null && v.c != null
-        ? `${v.y}:${v.c}`
-        : ''
-      const chTag = data.kind === 'coupled_ppi' ? `[${v.chain === 'A' ? data.gene1 : data.gene2}] ` : ''
-      const label = `${chTag}${v.aa_change}${statTxt ? ` (${statTxt})` : ''}`
-      const tw = ctx.measureText(label).width + 10
-      const th = 17
-      let lx = px + 10
-      let ly = py - 12
-      if (lx + tw > W - 8) lx = px - tw - 10
-      if (ly < 8) ly = py + 12
-      for (const [bx, by, bw, bh] of placedBoxes) {
-        if (lx < bx + bw && lx + tw > bx && ly < by + bh && ly + th > by) {
-          ly = by + bh + 4
+    // Label top 5 driving variants (including top complex-wide drivers like R212W + top interface alleles)
+    const sortedAll = [...visibleVars].sort((a, b) => b.magnitude - a.magnitude)
+    const topLabels: ComplexVariant[] = []
+    const seenLbl = new Set<string>()
+    for (const v of sortedAll) {
+      if (topLabels.length >= 2) break
+      if (v.magnitude >= 2.0 || v.in_interface) {
+        const k = `${v.chain}-${v.aa_change}`
+        if (!seenLbl.has(k)) {
+          seenLbl.add(k)
+          topLabels.push(v)
         }
       }
-      placedBoxes.push([lx, ly, tw, th])
-      ctx.strokeStyle = v.chain === 'B' ? '#e879f9' : '#38bdf8'
-      ctx.lineWidth = 0.9
+    }
+    for (const v of sortedAll.filter((x) => x.in_interface)) {
+      if (topLabels.length >= 5) break
+      const k = `${v.chain}-${v.aa_change}`
+      if (!seenLbl.has(k)) {
+        seenLbl.add(k)
+        topLabels.push(v)
+      }
+    }
+
+    ctx.font = '600 10.5px "JetBrains Mono", monospace'
+    interface PillBox {
+      v: ComplexVariant
+      ax: number
+      ay: number
+      x: number
+      y: number
+      w: number
+      h: number
+      label: string
+      col: string
+    }
+    const pills: PillBox[] = topLabels.map((v) => {
+      const [px, py] = proj(v.coord)
+      const dir = resolveVariantDirection(v, data.is_quant)
+      const col = directionColorHex(dir)
+      const statTxt = formatVariantPill(v, data.is_quant)
+      const chTag = data.kind === 'coupled_ppi' ? `[${v.chain === 'A' ? data.gene1 : data.gene2}] ` : ''
+      const label = `${chTag}${v.aa_change} · ${statTxt}`
+      const w = ctx.measureText(label).width + 18
+      const h = 19
+      const lx = Math.max(10, Math.min(W - w - 10, px + w + 16 > W ? px - w - 12 : px + 12))
+      const ly = Math.max(60, Math.min(H - h - 36, py - 12))
+      return { v, ax: px, ay: py, x: lx, y: ly, w, h, label, col }
+    })
+
+    // 20-pass de-overlap repulsion solver
+    for (let pass = 0; pass < 20; pass++) {
+      for (let i = 0; i < pills.length; i++) {
+        for (let j = i + 1; j < pills.length; j++) {
+          const a = pills[i], b = pills[j]
+          const ox = Math.min(a.x + a.w + 6, b.x + b.w + 6) - Math.max(a.x, b.x)
+          const oy = Math.min(a.y + a.h + 5, b.y + b.h + 5) - Math.max(a.y, b.y)
+          if (ox > 0 && oy > 0) {
+            const dy = oy * 0.55
+            if (a.y <= b.y) { a.y -= dy; b.y += dy } else { a.y += dy; b.y -= dy }
+          }
+        }
+        pills[i].x = Math.max(10, Math.min(W - pills[i].w - 10, pills[i].x))
+        pills[i].y = Math.max(60, Math.min(H - pills[i].h - 36, pills[i].y))
+      }
+    }
+
+    for (const p of pills) {
+      const tx = Math.max(p.x, Math.min(p.x + p.w, p.ax))
+      const ty = Math.max(p.y, Math.min(p.y + p.h, p.ay))
+      ctx.strokeStyle = p.col
+      ctx.lineWidth = 0.95
       ctx.beginPath()
-      ctx.moveTo(px, py)
-      ctx.lineTo(lx + tw * 0.5, ly + th * 0.5)
+      ctx.moveTo(p.ax, p.ay)
+      ctx.lineTo(tx, ty)
       ctx.stroke()
-      ctx.fillStyle = 'rgba(6, 9, 19, 0.92)'
-      ctx.strokeStyle = v.chain === 'B' ? '#e879f9' : '#2dd4bf'
-      ctx.lineWidth = 1
+
+      ctx.fillStyle = 'rgba(6, 9, 19, 0.93)'
+      ctx.strokeStyle = p.col
+      ctx.lineWidth = 1.1
       ctx.beginPath()
-      ctx.roundRect(lx, ly, tw, th, 4)
+      ctx.roundRect(p.x, p.y, p.w, p.h, 5)
       ctx.fill()
       ctx.stroke()
+
+      ctx.fillStyle = p.col
+      ctx.beginPath()
+      ctx.arc(p.x + 7, p.y + p.h / 2, 3, 0, Math.PI * 2)
+      ctx.fill()
+
       ctx.fillStyle = '#f8fafc'
-      ctx.fillText(label, lx + 5, ly + 12)
+      ctx.fillText(p.label, p.x + 14, p.y + 13)
     }
 
     // Legend pill top-left
-    ctx.fillStyle = 'rgba(6, 9, 19, 0.86)'
+    ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'
     ctx.beginPath()
-    ctx.roundRect(10, 10, 290, 44, 8)
+    ctx.roundRect(10, 10, 295, 44, 8)
     ctx.fill()
     ctx.stroke()
     ctx.font = '700 11px "JetBrains Mono", monospace'
@@ -347,8 +554,26 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
       44,
     )
 
+    // Direction color key bottom-right
+    const keyW = 248
+    const keyX = W - keyW - 10
+    const keyY = H - 30
+    ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'
+    ctx.beginPath()
+    ctx.roundRect(keyX, keyY, keyW, 22, 6)
+    ctx.fill()
+    ctx.stroke()
+    ctx.font = '600 9.5px "JetBrains Mono", monospace'
+    ctx.fillStyle = '#fb7185'
+    ctx.fillText(data.is_quant ? '● Shorter ↓' : '● Risk ↑ (OR>1)', keyX + 8, keyY + 14.5)
+    ctx.fillStyle = data.is_quant ? '#34d399' : '#38bdf8'
+    ctx.fillText(data.is_quant ? '● Taller ↑' : '● Protect ↓', keyX + 105, keyY + 14.5)
+    ctx.fillStyle = '#e2e8f0'
+    ctx.fillText('○ Iface', keyX + 190, keyY + 14.5)
+
     ctx.restore()
-  }, [data, rot, viewMode, showPartner, showBridges, bounds, ifaceSetA, ifaceSetB])
+  }, [data, rot, viewMode, showPartner, showBridges, bounds, ifaceSetA, ifaceSetB, highlightedKey, hovered])
 
   // Render real AlphaFold v6 PAE Heatmap when available
   useEffect(() => {
@@ -364,9 +589,8 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
     const cell = W / N
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
-        const val = hm.values[r][c] // 0..31 Angstroms (0=rigid dark green/teal, 30=uncoupled dark navy)
+        const val = hm.values[r][c]
         const f = Math.max(0, Math.min(1, 1 - val / 30))
-        // Crisp AlphaFold PAE color ramp: dark navy (#070b15) -> teal (#0d9488) -> bright emerald (#34d399)
         const R = Math.round(7 + f * f * 45)
         const G = Math.round(11 + f * 200)
         const B = Math.round(21 + f * 135)
@@ -374,7 +598,6 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
         ctx.fillRect(c * cell, r * cell, Math.ceil(cell), Math.ceil(cell))
       }
     }
-    // Plot variant interface bins along diagonal
     if (hm.variant_bins) {
       for (const vb of hm.variant_bins) {
         const pos = (vb.bin + 0.5) * cell
@@ -445,7 +668,7 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
                   ? 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/40'
                   : 'bg-amber-500/15 text-amber-300 border-amber-400/40'
               }`}
-              title="Toggle binding partner / DNA helix to see monomer vs biological assembly!"
+              title="Toggle binding partner / DNA helix to compare monomer vs biological assembly"
             >
               {showPartner ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               {showPartner ? 'Multimer ON' : 'Monomer Only'}
@@ -491,28 +714,45 @@ export const MultimerComplex3DViewer: React.FC<{ data: MultimerComplex3DData }> 
             onMouseLeave={() => { dragRef.current.active = false; setHovered(null) }}
             onMouseMove={handleMouseMove}
           />
-          {hovered && (
-            <div className="absolute bottom-3 left-3 max-w-sm rounded-xl border border-cyan-500/40 bg-slate-950/95 px-3 py-2 text-xs font-mono shadow-xl pointer-events-none">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-bold text-cyan-300">
-                  {hovered.chain === 'A' ? data.gene1 : data.gene2} · {hovered.aa_change}
-                </span>
-                <span className={hovered.in_interface ? 'text-emerald-300' : 'text-slate-400'}>
-                  {hovered.in_interface ? '● INTERFACE' : 'Non-interface'}
-                </span>
+          {hovered && (() => {
+            const hDir = resolveVariantDirection(hovered, data.is_quant)
+            const hCol = directionColorHex(hDir)
+            const hClin = formatVariantClinical(hovered, data.is_quant)
+            return (
+              <div className="absolute bottom-3 left-3 max-w-sm rounded-xl border border-cyan-500/40 bg-slate-950/95 px-3 py-2.5 text-xs font-mono shadow-xl pointer-events-none">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-bold text-cyan-300">
+                    {hovered.chain === 'A' ? data.gene1 : data.gene2} · {hovered.aa_change}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="rounded px-1.5 py-0.5 text-[10px] font-bold"
+                      style={{ color: hCol, backgroundColor: `${hCol}22` }}
+                    >
+                      {directionLabel(hDir)}
+                    </span>
+                    <span className={hovered.in_interface ? 'text-emerald-300 text-[10px]' : 'text-slate-400 text-[10px]'}>
+                      {hovered.in_interface ? '● INTERFACE' : 'Domain'}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-1.5 text-slate-100 font-bold">
+                  {hClin.primary}
+                  {hClin.detail && (
+                    <span className="ml-1.5 font-normal text-[11px] text-slate-300">
+                      · {hClin.detail}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+                  {hovered.am != null && <span>AM={hovered.am.toFixed(2)}</span>}
+                  {hovered.ddg != null && <span>ΔΔG={hovered.ddg >= 0 ? '+' : ''}{hovered.ddg.toFixed(1)}</span>}
+                  {hovered.esm1b != null && <span>ESM-1b={hovered.esm1b.toFixed(1)}</span>}
+                  {hovered.dist_partner_A != null && <span>d_partner={hovered.dist_partner_A.toFixed(1)}Å</span>}
+                </div>
               </div>
-              <div className="mt-1 text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5">
-                {data.is_quant && hovered.beta != null && (
-                  <span>β={hovered.beta >= 0 ? '+' : ''}{hovered.beta.toFixed(3)} SD (Z={hovered.z?.toFixed(1)})</span>
-                )}
-                {!data.is_quant && hovered.y != null && (
-                  <span>Cases:Ctrl = {hovered.y}:{hovered.c}</span>
-                )}
-                {hovered.am != null && <span>AM={hovered.am.toFixed(2)}</span>}
-                {hovered.dist_partner_A != null && <span>d_partner={hovered.dist_partner_A.toFixed(1)}Å</span>}
-              </div>
-            </div>
-          )}
+            )
+          })()}
         </div>
 
         {data.pae_heatmap && (

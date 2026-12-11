@@ -394,6 +394,19 @@ def _select_assembly_chains(
     return chA, chains_map[best_b_cid]
 
 
+def _fmt_af_pct(af: float) -> str:
+    pct = float(af) * 100.0
+    if pct <= 0.0:
+        return "0%"
+    if pct >= 0.1:
+        return f"{pct:.2f}%"
+    if pct >= 0.01:
+        return f"{pct:.3f}%"
+    if pct >= 0.001:
+        return f"{pct:.4f}%"
+    return f"{pct:.5f}%"
+
+
 def _extract_variants_for_chain(
     df_trait: pd.DataFrame,
     gene_name: str,
@@ -440,15 +453,59 @@ def _extract_variants_for_chain(
                 vb = float(getattr(row, "var_beta", np.nan))
                 se = math.sqrt(vb) if np.isfinite(vb) and vb > 0 else 1.0
             z = beta / se
-            mag = abs(z)
+            rank_sc = abs(z)
+            mag = min(8.0, rank_sc)
             direc = 1 if beta >= 0 else -1
-            y_v, c_v = None, None
+            eff_dir = "taller" if beta >= 0.02 else ("shorter" if beta <= -0.02 else "neutral")
+            sgn_txt = "−" if beta < 0 else "+"
+            eff_txt = f"{sgn_txt}{abs(beta):.2f} SD ({sgn_txt}{abs(beta * 6.5):.1f} cm)"
+            y_v = c_v = an_ca_i = an_ct_i = af_ca_v = af_ct_v = or_val = None
         else:
             y_v = int(getattr(row, "ac_case", 0) or 0)
             c_v = int(getattr(row, "ac_ctrl", 0) or 0)
+            if (y_v + c_v) <= 0:
+                continue
+            an_ca = getattr(row, "an_case", np.nan)
+            an_ct = getattr(row, "an_ctrl", np.nan)
+            if not (pd.notna(an_ca) and pd.notna(an_ct) and float(an_ca) > y_v and float(an_ct) > c_v and float(an_ca) > 0 and float(an_ct) > 0):
+                continue
+            an_ca_f = float(an_ca)
+            an_ct_f = float(an_ct)
+            an_ca_i = int(round(an_ca_f))
+            an_ct_i = int(round(an_ct_f))
+            af_ca_raw = y_v / an_ca_f
+            af_ct_raw = c_v / an_ct_f
+            p0 = an_ca_f / (an_ca_f + an_ct_f)
+            q0 = 1.0 - p0
+            r0 = an_ca_f / an_ct_f
+            # Exact Empirical-Bayes Beta(p0, 1-p0) posterior Odds Ratio:
+            # algebraically guarantees (af_case > af_ctrl) <=> (or_raw > 1.0)
+            # and (af_case < af_ctrl) <=> (or_raw < 1.0) for ANY case:control ratio!
+            or_raw = (
+                ((y_v + p0) / (c_v + q0)) / max(r0, 1e-12)
+            ) * ((1.0 - c_v / an_ct_f) / max(1.0 - y_v / an_ca_f, 1e-12))
+
+            af_ca_v = round(af_ca_raw, 7)
+            af_ct_v = round(af_ct_raw, 7)
+            if af_ca_raw > af_ct_raw:
+                direc = 1
+                eff_dir = "risk"
+                or_val = max(1.01, round(min(99.9, or_raw), 2))
+            elif af_ca_raw < af_ct_raw:
+                direc = -1
+                eff_dir = "protective"
+                or_val = min(0.99, round(max(0.01, or_raw), 2))
+            else:
+                direc = 0
+                eff_dir = "neutral"
+                or_val = 1.0
+
+            or_fmt = f"{or_val:.1f}×" if or_val >= 1.0 else f"{or_val:.2f}×"
+            eff_txt = f"OR {or_fmt} · Case {_fmt_af_pct(af_ca_raw)} vs Ctrl {_fmt_af_pct(af_ct_raw)} ({y_v}:{c_v})"
+            n_carr = y_v + c_v
+            rank_sc = abs(math.log(max(or_raw, 1e-4))) * math.sqrt(max(n_carr * p0 * q0, 1e-4))
+            mag = min(8.0, rank_sc)
             beta, z = None, None
-            mag = max(0.0, y_v - 0.30 * c_v) if y_v >= c_v else max(0.0, 0.35 * c_v - y_v)
-            direc = 1 if y_v >= 0.4 * max(1, c_v) else -1
 
         out.append({
             "aa_change": aac,
@@ -464,21 +521,47 @@ def _extract_variants_for_chain(
             "z": round(z, 2) if z is not None else None,
             "y": y_v,
             "c": c_v,
+            "an_case": an_ca_i,
+            "an_ctrl": an_ct_i,
+            "af_case": af_ca_v,
+            "af_ctrl": af_ct_v,
+            "odds_ratio": or_val,
+            "effect_direction": eff_dir,
+            "effect_text": eff_txt,
             "magnitude": round(float(mag), 3),
             "direction": int(direc),
             "dom_id": int(dom_map.get(ap, 0)),
+            "_rank": float(rank_sc),
         })
 
     # Deduplicate by (chain, aa_change) keeping the strongest signal, then keep top 70 interface + 40 background
     dedup: Dict[Tuple[str, str], dict] = {}
     for v in out:
         k = (v["chain"], v["aa_change"])
-        if k not in dedup or v["magnitude"] > dedup[k]["magnitude"]:
+        if k not in dedup or v["_rank"] > dedup[k]["_rank"]:
             dedup[k] = v
     uniq = list(dedup.values())
-    if_v = sorted([v for v in uniq if v["in_interface"]], key=lambda x: x["magnitude"], reverse=True)[:70]
-    bg_v = sorted([v for v in uniq if not v["in_interface"]], key=lambda x: x["magnitude"], reverse=True)[:40]
-    return if_v + bg_v
+    if_v = sorted([v for v in uniq if v["in_interface"]], key=lambda x: x["_rank"], reverse=True)[:70]
+    bg_v = sorted([v for v in uniq if not v["in_interface"]], key=lambda x: x["_rank"], reverse=True)[:40]
+    res = if_v + bg_v
+    for v in res:
+        v.pop("_rank", None)
+        if not is_quant:
+            af_c_ex = v["y"] / v["an_case"]
+            af_t_ex = v["c"] / v["an_ctrl"]
+            if af_c_ex > af_t_ex:
+                assert v["direction"] == 1 and v["effect_direction"] == "risk" and v["odds_ratio"] > 1.0, (
+                    f"Risk sign/OR mismatch in {gene_name}: {v}"
+                )
+            elif af_c_ex < af_t_ex:
+                assert v["direction"] == -1 and v["effect_direction"] == "protective" and v["odds_ratio"] < 1.0, (
+                    f"Protective sign/OR mismatch in {gene_name}: {v}"
+                )
+            else:
+                assert v["direction"] == 0 and v["effect_direction"] == "neutral" and v["odds_ratio"] == 1.0, (
+                    f"Neutral sign/OR mismatch in {gene_name}: {v}"
+                )
+    return res
 
 
 def main():
