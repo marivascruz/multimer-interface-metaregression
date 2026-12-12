@@ -1,9 +1,8 @@
 # Biological Assemblies, PPI/DNA Interfaces & PAE-Weighted 3D Spatial Meta-Regression
 
-> Interactive multi-chain 3D biological assembly portal, 1080p 3Blue1Brown video, 11-page research manuscript, and verified Paper2Agent MCP server (Rivas Lab, Stanford University).
+> Interactive multi-chain 3D biological assembly portal, 1080p 3Blue1Brown video, and verified Paper2Agent MCP server (Rivas Lab, Stanford University).
 
 - Live Portal: https://marivascruz.github.io/multimer-interface-metaregression/
-- Research Manuscript PDF: https://marivascruz.github.io/multimer-interface-metaregression/docs/multimer_interface_metaregression_manuscript.pdf
 - 1080p 3Blue1Brown Video: https://marivascruz.github.io/multimer-interface-metaregression/video/multimer_interface_3b1b_explainer.mp4
 - Paper2Agent Metadata: https://marivascruz.github.io/multimer-interface-metaregression/paper2agent/metadata.json
 - Standalone MCP Server (zero-dependency Python stdlib): https://raw.githubusercontent.com/marivascruz/multimer-interface-metaregression/main/paper2agent/src/multimer_interface_mcp.py

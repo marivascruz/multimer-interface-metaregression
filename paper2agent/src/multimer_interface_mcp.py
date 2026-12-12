@@ -27,7 +27,6 @@ PROTOCOL_VERSION = "2024-11-05"
 PORTAL_URL = "https://marivascruz.github.io/multimer-interface-metaregression/"
 DATA_BASE_URL = "https://marivascruz.github.io/multimer-interface-metaregression/data"
 REPO_URL = "https://github.com/marivascruz/multimer-interface-metaregression"
-MANUSCRIPT_PDF_URL = "https://marivascruz.github.io/multimer-interface-metaregression/docs/multimer_interface_metaregression_manuscript.pdf"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = Path.home() / ".cache" / "rivas-paper2agent" / "multimer-interface-metaregression"
@@ -318,12 +317,11 @@ RESOURCES: Dict[str, Dict[str, Any]] = {
         "loader": lambda: search_coupled_ppi_complexes(min_ppi_bf=2.0, limit=50),
     },
     "paper://multimer-interface-metaregression/manuscript-links": {
-        "name": "Manuscript PDF, Portal & Code Links",
+        "name": "Portal, Video & Code Links",
         "mimeType": "application/json",
-        "description": "Canonical URLs for the interactive 3D multimer portal, manuscript PDF, video, and repository.",
+        "description": "Canonical URLs for the interactive 3D multimer portal, video, and repository.",
         "loader": lambda: {
             "portal_url": PORTAL_URL,
-            "manuscript_pdf_url": MANUSCRIPT_PDF_URL,
             "repository_url": REPO_URL,
             "video_url": f"{PORTAL_URL}video/multimer_interface_3b1b_explainer.mp4",
         },

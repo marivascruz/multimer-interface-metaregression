@@ -2,7 +2,6 @@
 
 [![Interactive 3D Portal](https://img.shields.io/badge/Interactive_3D_Portal-Live-0d9488?style=flat-square)](https://marivascruz.github.io/multimer-interface-metaregression/)
 [![Paper2Agent MCP](https://img.shields.io/badge/Paper2Agent_MCP-7_Tools_Verified-7c3aed?style=flat-square)](https://marivascruz.github.io/#paper2agent)
-[![Manuscript PDF](https://img.shields.io/badge/Research_Article-PDF-0284c7?style=flat-square)](https://marivascruz.github.io/multimer-interface-metaregression/docs/multimer_interface_metaregression_manuscript.pdf)
 
 > **Rivas Lab · Department of Biomedical Data Science, Stanford University**  
 > **Live Portal, 56 Interactive Multi-Chain 3D Complexes & 3Blue1Brown Video:** https://marivascruz.github.io/multimer-interface-metaregression/

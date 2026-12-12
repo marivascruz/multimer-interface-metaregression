@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Atom,
-  BookOpen,
   Check,
   Copy,
   Download,
   ExternalLink,
-  FileText,
   Filter,
   GitBranch,
   Layers,
@@ -275,14 +273,6 @@ export default function App() {
           </nav>
           <div className="flex items-center gap-2">
             <a
-              href="./docs/multimer_interface_metaregression_manuscript.pdf"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-xs font-bold hover:bg-cyan-500/25 transition"
-            >
-              <FileText className="w-3.5 h-3.5" /> PDF
-            </a>
-            <a
               href="https://marivascruz.github.io/"
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold hover:text-white transition"
             >
@@ -332,9 +322,6 @@ export default function App() {
             </a>
             <a href="#video" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-sm hover:border-cyan-400/60 transition">
               <PlayCircle className="w-4 h-4 text-cyan-300" /> Watch 1080p 3B1B Video
-            </a>
-            <a href="./docs/multimer_interface_metaregression_manuscript.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-sm hover:border-emerald-400/60 transition">
-              <Download className="w-4 h-4 text-emerald-300" /> Research Manuscript PDF
             </a>
             <a href="#paper2agent" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-500/15 border border-purple-400/45 text-purple-200 font-bold text-sm hover:bg-purple-500/25 transition">
               <Sparkles className="w-4 h-4" /> Paper2Agent MCP
@@ -1023,26 +1010,6 @@ export default function App() {
                 <MathTex tex={String.raw`V_A \cup V_B`} /> factors cleanly via block-bordered-diagonal Schur complements—verified by exact full joint Newton-Raphson in case–control cohorts and algebraically exact under DerSimonian–Laird random effects for Standing Height.
               </p>
             </div>
-          </div>
-
-          <div className="mt-6 rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-slate-950 via-[#081226] to-slate-950 p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <BookOpen className="w-6 h-6 text-cyan-300 shrink-0 mt-0.5" />
-              <div>
-                <h3 className="text-base font-bold text-white">Full Two-Column Research Manuscript (LaTeX PDF)</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Complete mathematical derivations, all 6 vector figures, 8-null empirical calibration tables, 3-way power benchmarks, and biological assembly case studies.
-                </p>
-              </div>
-            </div>
-            <a
-              href="./docs/multimer_interface_metaregression_manuscript.pdf"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-sm hover:bg-cyan-300 transition"
-            >
-              <Download className="w-4 h-4" /> Open Manuscript PDF ↗
-            </a>
           </div>
         </div>
       </section>
