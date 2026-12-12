@@ -76,32 +76,32 @@ const FIGURES = [
   {
     id: 'fig2',
     file: './figures/fig2_eight_null_calibration_and_3way_power.png',
-    title: 'Figure 2 · Eight Full-Exome & Full-Interactome Permutation Nulls + 3-Way Power Benchmark',
-    caption: 'Strict empirical null calibration across all four single-gene 3D interface-coordinate permutation nulls and all four cross-gene PPI interactome permutation nulls, paired with head-to-head discovery power across Standard Flat, Monomer 3D Spatial, and Quaternary/PAE models.',
+    title: 'Figure 2 · Eight Full-Exome & Interactome Permutation Nulls + 3-Way Benchmark (log₁₀ BF > 3)',
+    caption: 'Strict empirical null calibration at log₁₀ BF > 3 across all four single-gene 3D permutation nulls (0/65,303 FP) and all four cross-gene PPI interactome nulls (0/30,397 FP), paired with 3-way head-to-head discovery counts across Standard Flat (201), Monomer 3D (204), and Quaternary/PAE (203).',
   },
   {
     id: 'fig3',
     file: './figures/fig3_beyond_monomer_ppi_and_homomer_atlas.png',
-    title: 'Figure 3 · Quaternary Interface & PAE Signals Strictly Beyond Monomer 3D Pocket Models',
-    caption: 'Double-conditioned Bayes factor landscape isolating heteromeric PPI interfaces, homomeric symmetry walls, protein–DNA/RNA surfaces, and PAE-weighted rigid-domain signals that survive conditioning on both standard non-spatial covariates (M7) and the top monomer AlphaFold pocket.',
+    title: 'Figure 3 · Quaternary Interface & PAE Signals Exceeding log₁₀ BF > 3 Beyond Monomer Pockets',
+    caption: 'Double-conditioned Bayes factor landscape across strict log₁₀ BF > 3 single-gene discoveries isolating heteromeric PPI interfaces, homomeric symmetry walls, protein–DNA/RNA surfaces, and PAE-weighted rigid-domain signals.',
   },
   {
     id: 'fig4',
     file: './figures/fig4_coupled_cross_gene_ppi_discoveries.png',
-    title: 'Figure 4 · Coupled Cross-Gene Two-Protein PPI Interface Meta-Regression (ppi-sBBMR & ppi-sBGMR-RE)',
-    caption: 'Synergistic cross-chain discovery plane contrasting single-chain interface evidence against joint facing-surface Bayes factors across PDB biological assemblies and AlphaFold-Multimer human complexes, highlighting concordant and opposing-polarity ligand–receptor and corepressor interfaces.',
+    title: 'Figure 4 · Cross-Gene Two-Protein PPI Interface Scan & Strict log₁₀ BF > 3 Audit',
+    caption: 'Interactome-wide cross-gene coupled interface scan across 60,012 pairs (0/30,397 permutation FP at > 3; 0 real complexes crossing strict log₁₀ BF > 3.0, maximum observed 2.72), demonstrating conservative null calibration.',
   },
   {
     id: 'fig5',
     file: './figures/fig5_multichain_3d_complex_spotlights.png',
-    title: 'Figure 5 · Multi-Chain 3D Biological Assembly & PAE Matrix Spotlights Across All Four Cohorts',
-    caption: 'Real multi-chain 3D experimental PDB and AlphaFold-Multimer complexes showing facing Chain A and Partner/DNA backbones, physical inter-chain contact bridges, driving rare missense alleles with exact odds ratios, allele frequencies, or cm/SD effects, and paired real AlphaFold v6 PAE domain heatmaps.',
+    title: 'Figure 5 · Multi-Chain 3D Biological Assembly & PAE Matrix Spotlights (log₁₀ BF > 3)',
+    caption: 'Real multi-chain 3D experimental PDB assemblies and PAE rigid-domain spotlights (all strictly log₁₀ BF > 3) showing facing Chain A and Partner/DNA backbones, physical inter-chain bridges, exact observed/posterior odds ratios, and real AlphaFold v6 PAE heatmaps.',
   },
   {
     id: 'fig6',
     file: './figures/fig6_pae_linker_pruning_and_dna_homomer_architecture.png',
-    title: 'Figure 6 · PAE-Weighted Linker Pruning, Homomer Symmetry Walls & Nucleic-Acid Binding Surfaces',
-    caption: 'Direct structural decomposition demonstrating how PAE-weighted distances D_PAE = √(d² + PAE²) suppress phantom flexible-linker proximity while unlocking homomer interfaces, chromatin/DNA-binding grooves, and protein–protein targeting opportunities.',
+    title: 'Figure 6 · PAE-Weighted Linker Pruning, Homomer Symmetry Walls & Nucleic-Acid Surfaces (> 3)',
+    caption: 'Direct structural decomposition across strict log₁₀ BF > 3 discoveries demonstrating how D_PAE = √(d² + PAE²) suppresses phantom flexible-linker proximity while preserving homomer, heteromeric PPI, and DNA/RNA interfaces.',
   },
 ]
 
@@ -138,7 +138,9 @@ export default function App() {
       .then((d) => {
         setPortal(d)
         if (d.structures_index && d.structures_index.length > 0) {
-          const firstMulti = d.structures_index.find((x: StructureIndexItem) => x.kind === 'coupled_ppi' && x.has_multichain_3d) || d.structures_index[0]
+          const firstMulti =
+            d.structures_index.find((x: StructureIndexItem) => x.has_multichain_3d) ||
+            d.structures_index[0]
           setSelectedSpotId(firstMulti.id)
         }
       })
@@ -194,17 +196,35 @@ export default function App() {
     for (const [tk, list] of Object.entries<any[]>(portal.catalogs || {})) {
       if (catTrait !== 'all' && tk !== catTrait) continue
       for (const r of list) {
+        if (!(Number(r.log10_BF_quat_unified ?? 0) > 3.0)) continue
         if (catChannel !== 'all' && r.dominant_channel !== catChannel) continue
-        if (catBeyondMonoOnly && Number(r.log10_BF_quat_beyond_mono || 0) < 1.2) continue
-        if (catRescuedOnly && !r.quat_rescued_vs_mono) continue
+        if (catBeyondMonoOnly && Number(r.log10_BF_quat_beyond_mono || 0) < 0.5) continue
+        if (catRescuedOnly && !(r.quat_rescued_vs_mono || r.quat_rescued_vs_flat)) continue
         const q = catQuery.trim().toLowerCase()
         if (q && !`${r.gene_name} ${r.top_partner_gene || ''} ${r.top_iface_kind || ''} ${r.top_iface_pdbs || ''}`.toLowerCase().includes(q)) continue
         rows.push({ ...r, trait: tk })
       }
     }
-    rows.sort((a, b) => Number(b.log10_BF_quat_beyond_mono || -99) - Number(a.log10_BF_quat_beyond_mono || -99))
-    return rows.slice(0, 100)
+    rows.sort((a, b) => Number(b.log10_BF_quat_unified || -99) - Number(a.log10_BF_quat_unified || -99))
+    return rows.slice(0, 120)
   }, [portal, catTrait, catChannel, catQuery, catBeyondMonoOnly, catRescuedOnly])
+
+  const spotByTraitGene = useMemo(() => {
+    const map = new Map<string, StructureIndexItem>()
+    for (const s of (portal?.structures_index || []) as StructureIndexItem[]) {
+      map.set(`${s.trait}:${s.gene1}`, s)
+    }
+    return map
+  }, [portal])
+
+  const jumpTo3D = (trait: string, gene: string) => {
+    const s = spotByTraitGene.get(`${trait}:${gene}`)
+    if (!s) return
+    setSpotTrait('all')
+    setSpotKind('all')
+    setSelectedSpotId(s.id)
+    document.getElementById('viewer3d')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   const copyText = (key: string, txt: string) => {
     navigator.clipboard.writeText(txt).then(() => {
@@ -288,13 +308,13 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <span className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200">
-              Research Article · Biological Assemblies &amp; PAE Geometry
+              Strict Decisive Threshold: log₁₀ BF &gt; 3 (BF &gt; 1,000×)
             </span>
             <span className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
               PDBe-KB + BioLiP2 + HuMap AF-Multimer + AlphaFold v6 PAE
             </span>
             <span className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 border border-emerald-400/40 text-emerald-200">
-              8 Full-Exome &amp; Interactome Permutation Nulls Verified
+              0 / 65,303 Single-Gene &amp; 0 / 30,397 PPI Perm FP at &gt; 3
             </span>
           </div>
 
@@ -318,7 +338,7 @@ export default function App() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             <a href="#viewer3d" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-400 text-slate-950 font-bold text-sm hover:opacity-95 transition shadow-lg shadow-cyan-500/20">
-              <Atom className="w-4 h-4" /> Explore {portal.n_3d_complex_spotlights} Live 3D Assemblies
+              <Atom className="w-4 h-4" /> Explore {portal.n_3d_complex_spotlights} Live 3D Assemblies (&gt; 3)
             </a>
             <a href="#video" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-sm hover:border-cyan-400/60 transition">
               <PlayCircle className="w-4 h-4 text-cyan-300" /> Watch 1080p 3B1B Video
@@ -333,9 +353,9 @@ export default function App() {
             {[
               { val: `${atlas.n_proteins_any_interface.toLocaleString()}`, lbl: 'Interface-Resolved Proteins', sub: `${atlas.n_proteins_homomer.toLocaleString()} Homomer · ${(atlas.n_proteins_dna + atlas.n_proteins_rna).toLocaleString()} DNA/RNA`, col: 'text-cyan-300' },
               { val: `${atlas.n_total_bidirectional_ppi_pairs.toLocaleString()}`, lbl: 'Heteromeric PPI Pairs', sub: `${atlas.n_exp_pdb_ppi_pairs.toLocaleString()} PDB + ${atlas.n_afm_novel_ppi_pairs.toLocaleString()} AF-Multimer`, col: 'text-fuchsia-300' },
-              { val: `${aggPow.total_unique_flat_ge2} → ${aggPow.total_unique_mono_ge2} → ${aggPow.total_unique_quat_ge2}`, lbl: '3-Way Discovery Lift', sub: `+${aggPow.total_rescued_vs_mono} newly rescued vs monomer`, col: 'text-emerald-300' },
-              { val: `${aggPow.total_coupled_ppi_sig_ge2}`, lbl: 'Coupled A↔B PPI Hits', sub: `${aggPow.total_coupled_ppi_synergistic_ge2} strictly synergistic (Δ≥0.25)`, col: 'text-amber-300' },
-              { val: `${aggCal.agg_quat_beyond_mono_fpr.toFixed(5)}`, lbl: 'Beyond-Monomer Perm FPR', sub: `${aggCal.total_quat_beyond_mono_fp}/${aggCal.total_single_gene_permuted.toLocaleString()} permuted genes`, col: 'text-sky-300' },
+              { val: `${aggPow.total_unique_flat_gt3 ?? aggPow.total_unique_flat_ge2} → ${aggPow.total_unique_mono_gt3 ?? aggPow.total_unique_mono_ge2} → ${aggPow.total_unique_quat_gt3 ?? aggPow.total_unique_quat_ge2}`, lbl: 'Decisive Loci (> 3)', sub: `+${aggPow.total_rescued_vs_flat} vs flat · +${aggPow.total_rescued_vs_mono} vs mono`, col: 'text-emerald-300' },
+              { val: `${aggPow.total_coupled_ppi_sig_gt3 ?? 0}`, lbl: 'Coupled A↔B PPI (> 3)', sub: `Max observed ${Number(aggPow.max_observed_ppi_bf ?? portal.max_observed_ppi_bf ?? 2.72).toFixed(2)} (${(aggPow.n_ppi_tested ?? portal.n_ppi_tested ?? 60012).toLocaleString()} tested)`, col: 'text-amber-300' },
+              { val: `${aggCal.agg_quat_beyond_mono_fpr.toFixed(5)}`, lbl: 'Beyond-Mono Perm (> 3)', sub: `${aggCal.total_quat_beyond_mono_fp}/${aggCal.total_single_gene_permuted.toLocaleString()} permuted genes`, col: 'text-sky-300' },
               { val: `${paeCal.same_dpam_domain_pae_median_A} vs ${paeCal.diff_dpam_domain_pae_median_A} Å`, lbl: 'Real AFv6 PAE Separation', sub: `${paeCal.n_real_full_pae_proteins_benchmarked} full PAE matrices`, col: 'text-purple-300' },
             ].map((k, idx) => (
               <div key={idx} className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
@@ -434,41 +454,48 @@ export default function App() {
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                       <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
-                        <div className="font-mono text-base font-bold text-slate-300">{b.n_unique_flat_ge2}</div>
-                        <div className="text-[10px] text-slate-500">Flat</div>
+                        <div className="font-mono text-base font-bold text-slate-300">{b.n_unique_flat_gt3 ?? b.n_unique_flat_ge2}</div>
+                        <div className="text-[10px] text-slate-500">Flat &gt;3</div>
                       </div>
                       <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
-                        <div className="font-mono text-base font-bold text-sky-300">{b.n_unique_mono_ge2}</div>
-                        <div className="text-[10px] text-slate-500">Monomer 3D</div>
+                        <div className="font-mono text-base font-bold text-sky-300">{b.n_unique_mono_gt3 ?? b.n_unique_mono_ge2}</div>
+                        <div className="text-[10px] text-slate-500">Mono 3D &gt;3</div>
                       </div>
                       <div className="rounded-xl bg-cyan-500/10 border border-cyan-400/40 p-2">
-                        <div className="font-mono text-base font-extrabold text-cyan-200">{b.n_unique_quat_ge2}</div>
-                        <div className="text-[10px] text-cyan-300">Quaternary</div>
+                        <div className="font-mono text-base font-extrabold text-cyan-200">{b.n_unique_quat_gt3 ?? b.n_unique_quat_ge2}</div>
+                        <div className="text-[10px] text-cyan-300">Quat &gt;3</div>
                       </div>
                     </div>
                     <div className="mt-3 space-y-1 text-xs font-mono">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Rescued vs Monomer 3D:</span>
-                        <span className="text-emerald-300 font-bold">+{b.n_rescued_vs_mono}</span>
+                        <span className="text-slate-400">Rescued vs Flat / Mono:</span>
+                        <span className="text-emerald-300 font-bold">+{b.n_rescued_vs_flat ?? 0} / +{b.n_rescued_vs_mono ?? 0}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Coupled A↔B PPI Hits:</span>
-                        <span className="text-fuchsia-300 font-bold">{c.n_ppi_sig_ge2} ({c.n_ppi_synergistic_ge2} syn.)</span>
+                        <span className="text-slate-400">Coupled A↔B PPI (&gt;3):</span>
+                        <span className="text-fuchsia-300 font-bold">
+                          {c.n_ppi_sig_gt3 ?? 0}
+                          {c.max_observed_ppi_bf != null ? ` (max ${Number(c.max_observed_ppi_bf).toFixed(2)})` : ''}
+                        </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Beyond-Mono Perm FPR:</span>
-                        <span className="text-cyan-300">{pn.perm_n_quat_beyond_mono_ge2}/{pn.n_genes_permuted.toLocaleString()} ({pn.perm_fpr_quat_beyond_mono_ge2.toFixed(5)})</span>
+                        <span className="text-slate-400">Beyond-Mono Perm (&gt;3):</span>
+                        <span className="text-cyan-300">
+                          {pn.perm_n_quat_beyond_mono_gt3 ?? pn.perm_n_quat_beyond_mono_ge2}/{pn.n_genes_permuted.toLocaleString()} ({(pn.perm_fpr_quat_beyond_mono_gt3 ?? pn.perm_fpr_quat_beyond_mono_ge2).toFixed(5)})
+                        </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">PPI Perm Null FPR:</span>
-                        <span className="text-purple-300">{pp.perm_n_ppi_ge2}/{pp.n_ppi_complexes_permuted.toLocaleString()} ({pp.perm_fpr_ppi_ge2.toFixed(5)})</span>
+                        <span className="text-slate-400">PPI Perm Null (&gt;3):</span>
+                        <span className="text-purple-300">
+                          {pp.perm_n_ppi_gt3 ?? pp.perm_n_ppi_ge2}/{pp.n_ppi_complexes_permuted.toLocaleString()} ({(pp.perm_fpr_ppi_gt3 ?? pp.perm_fpr_ppi_ge2).toFixed(5)})
+                        </span>
                       </div>
                     </div>
                   </div>
-                  {b.rescued_vs_mono_genes && b.rescued_vs_mono_genes.length > 0 && (
+                  {(b.rescued_vs_flat_genes?.length > 0 || b.rescued_vs_mono_genes?.length > 0) && (
                     <div className="mt-3 pt-2.5 border-t border-slate-800/80 text-[10.5px] font-mono text-slate-400">
-                      <span className="text-slate-300">Rescued: </span>
-                      {b.rescued_vs_mono_genes.slice(0, 6).join(', ')}
+                      <span className="text-slate-300">Rescued (&gt;3): </span>
+                      {(b.rescued_vs_flat_genes || b.rescued_vs_mono_genes).slice(0, 7).join(', ')}
                     </div>
                   )}
                 </div>
@@ -508,7 +535,9 @@ export default function App() {
                 className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-mono text-slate-200"
               >
                 <option value="all">All Assembly Types</option>
-                <option value="coupled_ppi">Coupled A↔B PPI</option>
+                {(portal.structures_index || []).some((x: StructureIndexItem) => x.kind === 'coupled_ppi') && (
+                  <option value="coupled_ppi">Coupled A↔B PPI</option>
+                )}
                 <option value="hetero_ppi">Heteromeric PPI</option>
                 <option value="homomer">Homomer Assembly</option>
                 <option value="dna_rna">Protein–DNA/RNA</option>
@@ -732,104 +761,143 @@ export default function App() {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
             <div>
               <div className="text-xs font-mono font-bold uppercase tracking-wider text-fuchsia-400">
-                Cross-Gene Coupled Interface Meta-Regression (ppi-sBBMR &amp; ppi-sBGMR-RE)
+                Cross-Gene Coupled Interface Meta-Regression (ppi-sBBMR &amp; ppi-sBGMR-RE · Strict log₁₀ BF &gt; 3)
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">
-                Facing-Surface Human Protein–Protein Interaction Complexes
+                Facing-Surface Human Protein–Protein Interaction Complexes (log₁₀ BF &gt; 3)
               </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-                <input
-                  value={ppiQuery}
-                  onChange={(e) => setPpiQuery(e.target.value)}
-                  placeholder="Filter gene / PDB..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 w-44"
-                />
+            {filteredPpis.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                  <input
+                    value={ppiQuery}
+                    onChange={(e) => setPpiQuery(e.target.value)}
+                    placeholder="Filter gene / PDB..."
+                    className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 w-44"
+                  />
+                </div>
+                <select value={ppiTrait} onChange={(e) => setPpiTrait(e.target.value)} className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-mono text-slate-200">
+                  <option value="all">All Traits</option>
+                  <option value="height">Standing Height</option>
+                  <option value="epilepsy">Epilepsy</option>
+                  <option value="ibd">IBD / CD / UC</option>
+                  <option value="bipolar">Bipolar</option>
+                </select>
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={ppiBothOnly} onChange={(e) => setPpiBothOnly(e.target.checked)} className="accent-fuchsia-400" />
+                  Both Chains Active
+                </label>
               </div>
-              <select value={ppiTrait} onChange={(e) => setPpiTrait(e.target.value)} className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-mono text-slate-200">
-                <option value="all">All Traits</option>
-                <option value="height">Standing Height</option>
-                <option value="epilepsy">Epilepsy</option>
-                <option value="ibd">IBD / CD / UC</option>
-                <option value="bipolar">Bipolar</option>
-              </select>
-              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={ppiBothOnly} onChange={(e) => setPpiBothOnly(e.target.checked)} className="accent-fuchsia-400" />
-                Both Chains Active
-              </label>
-            </div>
+            )}
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#080d1a] overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-slate-950/90 text-[11px] text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th className="py-2.5 px-3">Trait</th>
-                  <th className="py-2.5 px-3">Complex (A ↔ B)</th>
-                  <th className="py-2.5 px-3">Source / PDB</th>
-                  <th className="py-2.5 px-3">Joint PPI BF</th>
-                  <th className="py-2.5 px-3">Beyond Mono</th>
-                  <th className="py-2.5 px-3">Chain A / B BF</th>
-                  <th className="py-2.5 px-3">Synergy ΔBF</th>
-                  <th className="py-2.5 px-3">Chain Polarity</th>
-                  <th className="py-2.5 px-3">Top Drivers (A | B)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {filteredPpis.map((r, i) => {
-                  const tm = TRAIT_META[r.trait] || TRAIT_META.height
-                  const syn = Number(r.delta_synergy_log10BF || 0)
+          {filteredPpis.length === 0 ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#080d1a] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 font-mono text-[11px] font-bold text-amber-200">
+                    0 Coupled Cross-Gene A↔B Complexes Pass log₁₀ BF &gt; 3.0
+                  </div>
+                  <p className="mt-3 text-sm text-slate-300 max-w-3xl leading-relaxed">
+                    Across <strong className="text-white">{(portal.n_ppi_tested ?? aggPow.n_ppi_tested ?? 60012).toLocaleString()}</strong> coupled
+                    cross-gene heteromeric PPI interface tests spanning Standing Height, Epilepsy, IBD, and Bipolar Disorder,{' '}
+                    <strong className="text-white">zero complexes</strong> reach the strict decisive threshold of{' '}
+                    <code className="text-fuchsia-300">log₁₀ BF &gt; 3.0</code> (strongest observed coupled interface signal:{' '}
+                    <code className="text-amber-300">log₁₀ BF = {Number(portal.max_observed_ppi_bf ?? aggPow.max_observed_ppi_bf ?? 2.72).toFixed(2)}</code>).
+                    Paired full-interactome permutation nulls likewise yield{' '}
+                    <strong className="text-emerald-300">0 / {aggCal.total_ppi_complexes_permuted.toLocaleString()}</strong> false positives at{' '}
+                    <code className="text-emerald-300">log₁₀ BF &gt; 3.0</code>.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+                {(['height', 'ibd', 'epilepsy', 'bipolar'] as const).map((tk) => {
+                  const coh = portal.cohorts?.[tk]
+                  if (!coh) return null
                   return (
-                    <tr key={`${r.trait}-${r.complex_id}-${i}`} className="hover:bg-slate-900/70">
-                      <td className="py-2 px-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] border ${tm.pill}`}>{r.group}</span>
-                      </td>
-                      <td className="py-2 px-3 font-bold text-white whitespace-nowrap">
-                        <span className="text-cyan-300">{r.gene1}</span> ↔ <span className="text-fuchsia-300">{r.gene2}</span>
-                      </td>
-                      <td className="py-2 px-3 text-slate-400 whitespace-nowrap">
-                        {r.source === 'AF_Multimer' ? `AF-Multimer (${Number(r.pDockQ || 0).toFixed(2)})` : (r.pdbs || 'PDB_exp')}
-                      </td>
-                      <td className="py-2 px-3 font-extrabold text-fuchsia-200">{Number(r.log10_BF_ppi_cond_m7).toFixed(2)}</td>
-                      <td className={`py-2 px-3 font-bold ${Number(r.log10_BF_ppi_beyond_mono) >= 1.5 ? 'text-emerald-300' : 'text-slate-300'}`}>
-                        {Number(r.log10_BF_ppi_beyond_mono) >= 0 ? '+' : ''}{Number(r.log10_BF_ppi_beyond_mono).toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3 text-slate-300 whitespace-nowrap">
-                        {Number(r.log10_BF_chain1_only).toFixed(2)} / {Number(r.log10_BF_chain2_only).toFixed(2)}
-                      </td>
-                      <td className={`py-2 px-3 font-bold ${syn > 0.2 ? 'text-amber-300' : 'text-slate-400'}`}>
-                        {syn >= 0 ? '+' : ''}{syn.toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3 whitespace-nowrap">
-                        {(() => {
-                          const s1 = Number(r.z_chain1 || 0)
-                          const s2 = Number(r.z_chain2 || 0)
-                          const isH = r.trait === 'height'
-                          const same = s1 * s2 >= 0
-                          const lbl = same
-                            ? isH
-                              ? s1 < 0 ? 'Both ↓ Shorter' : 'Both ↑ Taller'
-                              : s1 >= 0 ? 'Both ↑ Risk' : 'Both ↓ Protect'
-                            : 'Opposite'
-                          const cls = same
-                            ? (isH ? s1 < 0 : s1 >= 0)
-                              ? 'bg-rose-500/15 text-rose-300'
-                              : 'bg-sky-500/15 text-sky-300'
-                            : 'bg-slate-800 text-slate-400'
-                          return <span className={`px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${cls}`}>{lbl}</span>
-                        })()}
-                      </td>
-                      <td className="py-2 px-3 text-[10.5px] text-slate-400 max-w-xs truncate" title={`${r.top_vars_1} | ${r.top_vars_2}`}>
-                        {r.top_vars_1 || '—'} <span className="text-slate-600">|</span> {r.top_vars_2 || '—'}
-                      </td>
-                    </tr>
+                    <div key={tk} className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                      <div className="text-[10.5px] text-slate-400">{TRAIT_META[tk].label}</div>
+                      <div className="mt-1 text-base font-extrabold text-white">0 &gt; 3.0</div>
+                      <div className="mt-0.5 text-[10.5px] text-slate-400">
+                        Max obs: {coh.max_observed_ppi_bf != null ? Number(coh.max_observed_ppi_bf).toFixed(2) : '—'}
+                      </div>
+                    </div>
                   )
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-slate-800 bg-[#080d1a] overflow-x-auto">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-slate-950/90 text-[11px] text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th className="py-2.5 px-3">Trait</th>
+                    <th className="py-2.5 px-3">Complex (A ↔ B)</th>
+                    <th className="py-2.5 px-3">Source / PDB</th>
+                    <th className="py-2.5 px-3">Joint PPI BF</th>
+                    <th className="py-2.5 px-3">Beyond Mono</th>
+                    <th className="py-2.5 px-3">Chain A / B BF</th>
+                    <th className="py-2.5 px-3">Synergy ΔBF</th>
+                    <th className="py-2.5 px-3">Chain Polarity</th>
+                    <th className="py-2.5 px-3">Top Drivers (A | B)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredPpis.map((r, i) => {
+                    const tm = TRAIT_META[r.trait] || TRAIT_META.height
+                    const syn = Number(r.delta_synergy_log10BF || 0)
+                    return (
+                      <tr key={`${r.trait}-${r.complex_id}-${i}`} className="hover:bg-slate-900/70">
+                        <td className="py-2 px-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] border ${tm.pill}`}>{r.group}</span>
+                        </td>
+                        <td className="py-2 px-3 font-bold text-white whitespace-nowrap">
+                          <span className="text-cyan-300">{r.gene1}</span> ↔ <span className="text-fuchsia-300">{r.gene2}</span>
+                        </td>
+                        <td className="py-2 px-3 text-slate-400 whitespace-nowrap">
+                          {r.source === 'AF_Multimer' ? `AF-Multimer (${Number(r.pDockQ || 0).toFixed(2)})` : (r.pdbs || 'PDB_exp')}
+                        </td>
+                        <td className="py-2 px-3 font-extrabold text-fuchsia-200">{Number(r.log10_BF_ppi_cond_m7).toFixed(2)}</td>
+                        <td className={`py-2 px-3 font-bold ${Number(r.log10_BF_ppi_beyond_mono) >= 1.5 ? 'text-emerald-300' : 'text-slate-300'}`}>
+                          {Number(r.log10_BF_ppi_beyond_mono) >= 0 ? '+' : ''}{Number(r.log10_BF_ppi_beyond_mono).toFixed(2)}
+                        </td>
+                        <td className="py-2 px-3 text-slate-300 whitespace-nowrap">
+                          {Number(r.log10_BF_chain1_only).toFixed(2)} / {Number(r.log10_BF_chain2_only).toFixed(2)}
+                        </td>
+                        <td className={`py-2 px-3 font-bold ${syn > 0.2 ? 'text-amber-300' : 'text-slate-400'}`}>
+                          {syn >= 0 ? '+' : ''}{syn.toFixed(2)}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap">
+                          {(() => {
+                            const s1 = Number(r.z_chain1 || 0)
+                            const s2 = Number(r.z_chain2 || 0)
+                            const isH = r.trait === 'height'
+                            const same = s1 * s2 >= 0
+                            const lbl = same
+                              ? isH
+                                ? s1 < 0 ? 'Both ↓ Shorter' : 'Both ↑ Taller'
+                                : s1 >= 0 ? 'Both ↑ Risk' : 'Both ↓ Protect'
+                              : 'Opposite'
+                            const cls = same
+                              ? (isH ? s1 < 0 : s1 >= 0)
+                                ? 'bg-rose-500/15 text-rose-300'
+                                : 'bg-sky-500/15 text-sky-300'
+                              : 'bg-slate-800 text-slate-400'
+                            return <span className={`px-1.5 py-0.5 rounded text-[10.5px] font-semibold ${cls}`}>{lbl}</span>
+                          })()}
+                        </td>
+                        <td className="py-2 px-3 text-[10.5px] text-slate-400 max-w-xs truncate" title={`${r.top_vars_1} | ${r.top_vars_2}`}>
+                          {r.top_vars_1 || '—'} <span className="text-slate-600">|</span> {r.top_vars_2 || '—'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
 
@@ -839,10 +907,10 @@ export default function App() {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
             <div>
               <div className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">
-                Single-Gene Quaternary &amp; PAE-Weighted Discovery Catalog
+                Single-Gene Quaternary &amp; PAE-Weighted Discovery Catalog · Strict log₁₀ BF &gt; 3 ({aggPow.total_unique_quat_gt3 ?? 203} Unique Loci)
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white mt-1">
-                Heteromeric PPI, Homomer, DNA/RNA &amp; PAE Rigid-Domain Signals
+                Heteromeric PPI, Homomer, DNA/RNA &amp; PAE Rigid-Domain Signals (&gt; 3)
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -871,11 +939,11 @@ export default function App() {
               </select>
               <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 cursor-pointer">
                 <input type="checkbox" checked={catRescuedOnly} onChange={(e) => setCatRescuedOnly(e.target.checked)} className="accent-emerald-400" />
-                Rescued vs Mono
+                Rescued Only
               </label>
               <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 cursor-pointer">
                 <input type="checkbox" checked={catBeyondMonoOnly} onChange={(e) => setCatBeyondMonoOnly(e.target.checked)} className="accent-cyan-400" />
-                Beyond Mono ≥ 1.2
+                Beyond Mono ≥ 0.5
               </label>
             </div>
           </div>
@@ -889,16 +957,18 @@ export default function App() {
                   <th className="py-2.5 px-3">Channel &amp; Interface</th>
                   <th className="py-2.5 px-3">Flat</th>
                   <th className="py-2.5 px-3">Mono 3D</th>
-                  <th className="py-2.5 px-3">Quat Unif</th>
+                  <th className="py-2.5 px-3">Quat Unif (&gt;3)</th>
                   <th className="py-2.5 px-3">Beyond Mono</th>
                   <th className="py-2.5 px-3">LOVO</th>
                   <th className="py-2.5 px-3">Top Interface Drivers</th>
+                  <th className="py-2.5 px-3 text-right">3D</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {filteredCatalog.map((r, i) => {
                   const tm = TRAIT_META[r.trait] || TRAIT_META.height
                   const bm = Number(r.log10_BF_quat_beyond_mono || 0)
+                  const has3D = spotByTraitGene.has(`${r.trait}:${r.gene_name}`)
                   return (
                     <tr key={`${r.trait}-${r.gene_name}-${i}`} className="hover:bg-slate-900/70">
                       <td className="py-2 px-3">
@@ -907,7 +977,7 @@ export default function App() {
                       <td className="py-2 px-3 font-bold text-white whitespace-nowrap">
                         {r.gene_name}
                         {r.quat_rescued_vs_mono && (
-                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9.5px]">NEW</span>
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9.5px]">NEW vs MONO</span>
                         )}
                       </td>
                       <td className="py-2 px-3 text-slate-300 max-w-[230px] truncate" title={`${r.dominant_channel}: ${r.top_partner_gene}`}>
@@ -918,7 +988,7 @@ export default function App() {
                       <td className="py-2 px-3 text-slate-400">{Number(r.log10_BF_flat).toFixed(2)}</td>
                       <td className="py-2 px-3 text-sky-300">{Number(r.log10_BF_mono_unified).toFixed(2)}</td>
                       <td className="py-2 px-3 font-bold text-cyan-200">{Number(r.log10_BF_quat_unified).toFixed(2)}</td>
-                      <td className={`py-2 px-3 font-bold ${bm >= 1.5 ? 'text-emerald-300' : 'text-slate-300'}`}>
+                      <td className={`py-2 px-3 font-bold ${bm >= 0.5 ? 'text-emerald-300' : 'text-slate-300'}`}>
                         {bm >= 0 ? '+' : ''}{bm.toFixed(2)}
                       </td>
                       <td className="py-2 px-3 text-slate-400">
@@ -926,6 +996,19 @@ export default function App() {
                       </td>
                       <td className="py-2 px-3 text-[10.5px] text-slate-400 max-w-xs truncate" title={r.top_iface_variants}>
                         {r.top_iface_variants || '—'}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        {has3D ? (
+                          <button
+                            type="button"
+                            onClick={() => jumpTo3D(r.trait, r.gene_name)}
+                            className="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30 transition"
+                          >
+                            3D View
+                          </button>
+                        ) : (
+                          <span className="text-slate-600">—</span>
+                        )}
                       </td>
                     </tr>
                   )

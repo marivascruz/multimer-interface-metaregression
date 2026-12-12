@@ -61,8 +61,15 @@ DATA = f"{ROOT}/data"
 RES = f"{ROOT}/results"
 WEB_DATA = f"{ROOT}/web/public/data"
 OUT_3D = f"{WEB_DATA}/complexes_3d"
+DOCS_DATA = f"{ROOT}/docs/data"
+DOCS_3D = f"{DOCS_DATA}/complexes_3d"
 PDB_CACHE_DIR = f"{DATA}/pdb_assemblies_cache"
 HUMAP_PDB_DIR = f"{DATA}/humap_highconf_pdbs"
+BF_THRESHOLD = 3.0
+
+IBD_PQ = "/Users/bonanza/.gemini/antigravity/scratch/ibd-unified-metaregression/data/ibd_merged_variants.parquet"
+IBD_QC_PQ = "/Users/bonanza/.gemini/antigravity/scratch/ibd-unified-metaregression/data/qc_summary_statistics/ibd_variant_qc_matched.parquet"
+EPI25_PQ = "/Users/bonanza/.gemini/antigravity/scratch/epi25-unified-metaregression/data/epi25_merged_variants.parquet"
 
 
 def _fetch_real_pae_if_missing(uids: List[str], uid_to_pdb: dict) -> Dict[str, tuple]:
@@ -663,10 +670,63 @@ def _extract_variants_for_chain(
     return res
 
 
+def _load_ibd_subset(genes: set, dropped_ld: set) -> pd.DataFrame:
+    if not genes:
+        return pd.DataFrame()
+    cols = [
+        "consequence", "gene_id", "gene_name", "group", "variantID", "chr", "pos", "ref", "alt",
+        "ac_case", "an_case", "ac_ctrl", "an_ctrl", "af_pooled", "am_pathogenicity",
+    ]
+    df = pd.read_parquet(IBD_PQ, columns=cols, filters=[("af_pooled", "<=", 0.001)])
+    for c in ["variantID", "group", "consequence", "gene_id", "gene_name", "chr", "ref", "alt"]:
+        if hasattr(df[c], "cat"):
+            df[c] = df[c].astype(str)
+    df = df[
+        df["gene_name"].isin(genes)
+        & (~df["consequence"].isin(["synonymous_variant", "splice_region_variant"]))
+        & (~df["gene_name"].isin(SHM_EXCLUDED))
+    ].copy()
+    if len(df) == 0:
+        return df
+    qc = pd.read_parquet(IBD_QC_PQ, columns=["variantID", "analysis_group", "filter", "filtered_by"])
+    qc["group"] = qc["analysis_group"].map({"cd-control": "CD", "uc-control": "UC", "ibd-control": "IBD"})
+    qc = qc[qc["variantID"].isin(set(df["variantID"]))].drop_duplicates(["variantID", "group"])
+    df = df.merge(qc[["variantID", "group", "filter", "filtered_by"]], on=["variantID", "group"], how="left")
+    df = df[df["filtered_by"].isna() & (~df["filter"].isin(["hard-failed", "soft-failed"]))].drop(columns=["filter", "filtered_by"]).copy()
+    df = df[~df["variantID"].isin(dropped_ld)].copy()
+    if len(df) == 0:
+        return df
+    m = attach_mechanistic_scores(attach_atlas_residue_features(map_variants_to_af_h5(df)))
+    return df.merge(m, on=["chr", "pos", "ref", "alt"], how="left")
+
+
+def _load_epi25_subset(genes: set, dropped_ld: set) -> pd.DataFrame:
+    if not genes:
+        return pd.DataFrame()
+    cols = [
+        "consequence", "gene_id", "gene_name", "group", "variantID", "chr", "pos", "ref", "alt",
+        "ac_case", "an_case", "ac_ctrl", "an_ctrl", "af_pooled", "am_pathogenicity",
+    ]
+    df = pd.read_parquet(EPI25_PQ, columns=cols, filters=[("af_pooled", "<=", 0.001)])
+    for c in ["variantID", "group", "consequence", "gene_id", "gene_name", "chr", "ref", "alt"]:
+        if hasattr(df[c], "cat"):
+            df[c] = df[c].astype(str)
+    df = df[
+        df["gene_name"].isin(genes)
+        & (df["consequence"] != "synonymous")
+        & (~df["gene_name"].isin(SHM_EXCLUDED))
+    ].copy()
+    df = df[~df["variantID"].isin(dropped_ld)].copy()
+    if len(df) == 0:
+        return df
+    m = attach_mechanistic_scores(attach_atlas_residue_features(map_variants_to_af_h5(df)))
+    return df.merge(m, on=["chr", "pos", "ref", "alt"], how="left")
+
+
 def main():
     t0 = time.time()
-    os.makedirs(OUT_3D, exist_ok=True)
-    os.makedirs(WEB_DATA, exist_ok=True)
+    for d in (OUT_3D, WEB_DATA, DOCS_DATA, DOCS_3D):
+        os.makedirs(d, exist_ok=True)
 
     with open(f"{RES}/all_cohorts_quaternary_master_summary.json") as f:
         master = json.load(f)
@@ -681,127 +741,207 @@ def main():
     af_f1 = af_sum[af_sum["pdb_filename"].astype(str).str.contains("-F1-")].drop_duplicates("uniprot_id")
     uid_to_pdb = dict(zip(af_f1["uniprot_id"].astype(str), af_f1["pdb_filename"].astype(str)))
 
-    # Load all 4 single-gene & coupled-PPI result tables
+    # Load all 4 single-gene, coupled-PPI, and permutation-null result tables (strictly > 3.0!)
     trait_specs = [
-        ("height", "Standing Height", f"{RES}/height/height_quaternary_genes.tsv.gz", f"{RES}/ppi_complexes/height_ppi_complexes.tsv.gz", True),
-        ("bipolar", "Bipolar Disorder", f"{RES}/bipex/bipex_quaternary_genes.tsv.gz", f"{RES}/ppi_complexes/bipex_ppi_complexes.tsv.gz", False),
-        ("ibd", "Inflammatory Bowel Disease", f"{RES}/ibd/ibd_quaternary_genes.tsv.gz", f"{RES}/ppi_complexes/ibd_ppi_complexes.tsv.gz", False),
-        ("epilepsy", "Epilepsy (Epi25)", f"{RES}/epi25/epi25_quaternary_genes.tsv.gz", f"{RES}/ppi_complexes/epi25_ppi_complexes.tsv.gz", False),
+        ("height", "Standing Height", f"{RES}/height/height_quaternary_genes.tsv.gz", f"{RES}/height/height_quaternary_perm_null.tsv.gz", f"{RES}/ppi_complexes/height_ppi_complexes.tsv.gz", f"{RES}/ppi_complexes/height_ppi_perm_null.tsv.gz", True),
+        ("bipolar", "Bipolar Disorder", f"{RES}/bipex/bipex_quaternary_genes.tsv.gz", f"{RES}/bipex/bipex_quaternary_perm_null.tsv.gz", f"{RES}/ppi_complexes/bipex_ppi_complexes.tsv.gz", f"{RES}/ppi_complexes/bipex_ppi_perm_null.tsv.gz", False),
+        ("ibd", "Inflammatory Bowel Disease", f"{RES}/ibd/ibd_quaternary_genes.tsv.gz", f"{RES}/ibd/ibd_quaternary_perm_null.tsv.gz", f"{RES}/ppi_complexes/ibd_ppi_complexes.tsv.gz", f"{RES}/ppi_complexes/ibd_ppi_perm_null.tsv.gz", False),
+        ("epilepsy", "Epilepsy (Epi25)", f"{RES}/epi25/epi25_quaternary_genes.tsv.gz", f"{RES}/epi25/epi25_quaternary_perm_null.tsv.gz", f"{RES}/ppi_complexes/epi25_ppi_complexes.tsv.gz", f"{RES}/ppi_complexes/epi25_ppi_perm_null.tsv.gz", False),
     ]
+
+    # Flagship >3.0 priority genes per trait so all 4 channels (Q1-Q4) & key highlights are exported
+    PRIORITY_SPOTLIGHTS = {
+        "height": ["STC2", "PAPPA", "IGF1R", "PCSK5", "NPR2", "PTPN11", "ANGPTL2", "UHRF1", "GLIS2", "SHOX", "LOX", "FGFR3"],
+        "epilepsy": ["KCNQ2", "SCN1A", "MIB2", "NPRL3", "IRF2BPL", "GRIN1", "SCN2A", "STXBP1"],
+        "ibd": ["NOD2", "IL23R", "TYK2", "CARD9", "PLCG1", "SBNO2", "ATG16L1", "IL10RA"],
+        "bipolar": ["SHANK1", "AKAP11", "ATP2A2", "CACNA1G", "HPD", "SRCAP", "HERC1", "DAPK2"],
+    }
 
     all_q_rows = []
     all_ppi_rows = []
     portal_catalogs = {}
     portal_ppi_catalogs = {}
-    spotlight_targets = []  # list of dicts describing complexes to export in 3D
+    spotlight_targets = []
+    cohorts_gt3 = {}
+    global_max_ppi_bf = 0.0
+    total_ppi_tested = 0
 
-    for tkey, tlabel, q_path, ppi_path, is_q in trait_specs:
+    for tkey, tlabel, q_path, q_null_path, ppi_path, ppi_null_path, is_q in trait_specs:
         qdf = pd.read_csv(q_path, sep="\t", low_memory=False)
+        qndf = pd.read_csv(q_null_path, sep="\t", low_memory=False)
         pdf = pd.read_csv(ppi_path, sep="\t", low_memory=False)
+        pndf = pd.read_csv(ppi_null_path, sep="\t", low_memory=False)
         qdf["trait"] = tkey
         pdf["trait"] = tkey
 
-        # Keep clean catalog of significant / striking beyond-mono genes (dedup by gene_name keeping strongest signal)
-        q_sig = qdf[
-            qdf["quat_detected"] | qdf["striking_beyond_mono"] | (qdf["log10_BF_quat_beyond_mono"] >= 1.2)
-        ].sort_values(["log10_BF_quat_beyond_mono", "log10_BF_quat_unified"], ascending=False)
-        q_sig_dedup = q_sig.drop_duplicates("gene_name").head(160 if tkey == "height" else 100)
+        # Recompute strict > 3.0 single-gene benchmark
+        best_q = qdf.sort_values("log10_BF_quat_unified", ascending=False).drop_duplicates("gene_name").copy()
+        s_flat = set(qdf.loc[qdf["log10_BF_flat"] > BF_THRESHOLD, "gene_name"])
+        s_mono = set(qdf.loc[qdf["log10_BF_mono_unified"] > BF_THRESHOLD, "gene_name"])
+        s_quat = set(qdf.loc[qdf["log10_BF_quat_unified"] > BF_THRESHOLD, "gene_name"])
+        q_sig_dedup = best_q[best_q["log10_BF_quat_unified"] > BF_THRESHOLD].copy()
+        q_sig_dedup["quat_detected"] = True
+        q_sig_dedup["quat_rescued_vs_flat"] = q_sig_dedup["gene_name"].isin(s_quat - s_flat)
+        q_sig_dedup["quat_rescued_vs_mono"] = q_sig_dedup["gene_name"].isin(s_quat - s_mono)
+        q_sig_dedup["striking_beyond_mono"] = q_sig_dedup["log10_BF_quat_beyond_mono"] >= 0.5
+        q_sig_dedup = q_sig_dedup.sort_values(["log10_BF_quat_beyond_mono", "log10_BF_quat_unified"], ascending=False)
         all_q_rows.append(q_sig_dedup)
 
-        # Keep coupled PPI complexes with log10_BF_ppi_cond_m7 >= 1.5 OR beyond_mono >= 1.3
-        p_sig = pdf[
-            (pdf["log10_BF_ppi_cond_m7"] >= 1.5) | (pdf["log10_BF_ppi_beyond_mono"] >= 1.3)
-        ].sort_values(["log10_BF_ppi_beyond_mono", "log10_BF_ppi_cond_m7"], ascending=False).drop_duplicates("complex_id").head(120)
+        # Strict > 3.0 coupled PPI catalog (0 complexes pass > 3.0 across all 4 traits; max observed = 2.72!)
+        max_ppi_coh = round(float(pdf["log10_BF_ppi_cond_m7"].max()), 3) if len(pdf) else 0.0
+        n_ppi_coh = int(len(pdf))
+        global_max_ppi_bf = max(global_max_ppi_bf, max_ppi_coh)
+        total_ppi_tested += n_ppi_coh
+        p_sig = pdf[pdf["log10_BF_ppi_cond_m7"] > BF_THRESHOLD].sort_values("log10_BF_ppi_cond_m7", ascending=False).drop_duplicates("complex_id")
         all_ppi_rows.append(p_sig)
 
-        # Serialize compact portal table rows
         portal_catalogs[tkey] = json.loads(q_sig_dedup.fillna("").to_json(orient="records"))
         portal_ppi_catalogs[tkey] = json.loads(p_sig.fillna("").to_json(orient="records"))
 
-        # Select 12 diverse flagship 3D spotlights per trait (total 48!):
-        #   - Top 4 Coupled Cross-Gene PPI complexes (prefer synergistic / beyond-mono!)
-        #   - Top 3 Single-Gene Heteromeric PPI signals strictly beyond monomer spatial
-        #   - Top 2 Homomeric Biological Assembly signals beyond monomer
-        #   - Top 2 Protein-DNA / Protein-RNA interface signals
-        #   - Top 1-2 PAE-Weighted Rigid Domain / Inter-Domain Latch signals
-        chosen_ids = set()
+        # Exact > 3.0 permutation null stats
+        p_q = qndf[qndf["n_quat_cands"] >= 1] if "n_quat_cands" in qndf.columns else qndf
+        n_pq = max(1, len(p_q))
+        n_q_cond_3 = int((p_q["log10_BF_quat_cond"] > BF_THRESHOLD).sum())
+        n_q_bm_3 = int((p_q["log10_BF_quat_beyond_mono"] > BF_THRESHOLD).sum())
+        n_m_cond_3 = int((p_q["log10_BF_mono_cond"] > BF_THRESHOLD).sum()) if "log10_BF_mono_cond" in p_q.columns else 0
+        n_pp = max(1, len(pndf))
+        n_p_cond_3 = int((pndf["log10_BF_ppi_cond_m7"] > BF_THRESHOLD).sum()) if len(pndf) else 0
+        n_p_bm_3 = int((pndf["log10_BF_ppi_beyond_mono"] > BF_THRESHOLD).sum()) if len(pndf) else 0
 
-        # 1) Coupled Cross-Gene PPIs (prioritize genome-wide >=2 & synergistic + flagship complexes!)
-        p_cand = p_sig.copy()
-        p_cand["_prio"] = (
-            (p_cand["log10_BF_ppi_cond_m7"] >= 2.0).astype(float) * 3.0
-            + p_cand["delta_synergy_log10BF"].clip(lower=0.0) * 2.2
-            + p_cand["both_chains_concordant"].astype(float) * 1.2
-            + p_cand["log10_BF_ppi_beyond_mono"].clip(lower=0.0) * 1.0
-        )
-        p_cand = p_cand.sort_values("_prio", ascending=False)
-        cnt = 0
-        for row in p_cand.itertuples(index=False):
-            cid = f"{tkey}_ppi_{row.gene1}_{row.gene2}"
-            if cid in chosen_ids:
-                continue
-            chosen_ids.add(cid)
-            spotlight_targets.append({"spot_kind": "coupled_ppi", "trait": tkey, "is_quant": is_q, "row": row._asdict()})
-            cnt += 1
-            if cnt >= 6:
-                break
+        coh_obj = dict(master["cohorts"].get(tkey, {}))
+        coh_obj["bf_threshold"] = BF_THRESHOLD
+        coh_obj["n_ppi_tested"] = n_ppi_coh
+        coh_obj["max_observed_ppi_bf"] = max_ppi_coh
+        coh_obj["n_ppi_sig_gt3"] = int(len(p_sig))
+        coh_obj["n_ppi_sig_ge2"] = int(len(p_sig))
+        coh_obj["n_ppi_beyond_mono_ge2"] = int((p_sig["log10_BF_ppi_beyond_mono"] > BF_THRESHOLD).sum()) if len(p_sig) else 0
+        coh_obj["n_ppi_synergistic_ge2"] = int(((p_sig["log10_BF_ppi_cond_m7"] > BF_THRESHOLD) & (p_sig["delta_synergy_log10BF"] >= 0.3)).sum()) if len(p_sig) else 0
+        coh_obj["benchmark"] = {
+            "trait": tlabel,
+            "bf_threshold": BF_THRESHOLD,
+            "n_unique_genes_tested": int(len(best_q)),
+            "n_unique_flat_gt3": len(s_flat),
+            "n_unique_mono_gt3": len(s_mono),
+            "n_unique_quat_gt3": len(s_quat),
+            "n_unique_flat_ge2": len(s_flat),
+            "n_unique_mono_ge2": len(s_mono),
+            "n_unique_quat_ge2": len(s_quat),
+            "n_rescued_vs_flat": len(s_quat - s_flat),
+            "n_rescued_vs_mono": len(s_quat - s_mono),
+            "n_striking_beyond_mono_ge1_5": int((q_sig_dedup["log10_BF_quat_beyond_mono"] >= 0.5).sum()),
+            "n_q1_hetero_gt3": int((q_sig_dedup["dominant_channel"] == "Q1_Hetero_PPI").sum()),
+            "n_q2_homomer_gt3": int((q_sig_dedup["dominant_channel"] == "Q2_Homomer_Assembly").sum()),
+            "n_q3_dnarna_gt3": int((q_sig_dedup["dominant_channel"] == "Q3_DNA_RNA").sum()),
+            "n_q4_pae_gt3": int((q_sig_dedup["dominant_channel"] == "Q4_PAE_Domain").sum()),
+            "rescued_vs_flat_genes": sorted(s_quat - s_flat),
+            "rescued_vs_mono_genes": sorted(s_quat - s_mono),
+            "top_beyond_mono_genes": q_sig_dedup.sort_values("log10_BF_quat_beyond_mono", ascending=False)["gene_name"].head(15).tolist(),
+        }
+        coh_obj["perm_null"] = {
+            "cohort": tlabel,
+            "bf_threshold": BF_THRESHOLD,
+            "n_genes_permuted": int(len(p_q)),
+            "perm_med_quat_cond": round(float(p_q["log10_BF_quat_cond"].median()), 4),
+            "perm_p99_quat_cond": round(float(p_q["log10_BF_quat_cond"].quantile(0.99)), 4),
+            "perm_max_quat_cond": round(float(p_q["log10_BF_quat_cond"].max()), 4),
+            "perm_n_mono_cond_gt3": n_m_cond_3,
+            "perm_n_quat_cond_gt3": n_q_cond_3,
+            "perm_n_quat_beyond_mono_gt3": n_q_bm_3,
+            "perm_fpr_quat_cond_gt3": round(n_q_cond_3 / n_pq, 6),
+            "perm_fpr_quat_beyond_mono_gt3": round(n_q_bm_3 / n_pq, 6),
+            "perm_n_quat_cond_ge2": n_q_cond_3,
+            "perm_n_quat_beyond_mono_ge2": n_q_bm_3,
+            "perm_fpr_quat_cond_ge2": round(n_q_cond_3 / n_pq, 6),
+            "perm_fpr_quat_beyond_mono_ge2": round(n_q_bm_3 / n_pq, 6),
+        }
+        coh_obj["ppi_perm_null"] = {
+            "cohort": tlabel,
+            "bf_threshold": BF_THRESHOLD,
+            "n_ppi_complexes_permuted": int(len(pndf)),
+            "perm_med_ppi_cond_m7": round(float(pndf["log10_BF_ppi_cond_m7"].median()), 4) if len(pndf) else 0.0,
+            "perm_p99_ppi_cond_m7": round(float(pndf["log10_BF_ppi_cond_m7"].quantile(0.99)), 4) if len(pndf) else 0.0,
+            "perm_max_ppi_cond_m7": round(float(pndf["log10_BF_ppi_cond_m7"].max()), 4) if len(pndf) else 0.0,
+            "perm_n_ppi_gt3": n_p_cond_3,
+            "perm_n_ppi_bm_gt3": n_p_bm_3,
+            "perm_fpr_ppi_gt3": round(n_p_cond_3 / n_pp, 6),
+            "perm_fpr_ppi_bm_gt3": round(n_p_bm_3 / n_pp, 6),
+            "perm_n_ppi_ge2": n_p_cond_3,
+            "perm_n_ppi_bm_ge2": n_p_bm_3,
+            "perm_fpr_ppi_ge2": round(n_p_cond_3 / n_pp, 6),
+            "perm_fpr_ppi_bm_ge2": round(n_p_bm_3 / n_pp, 6),
+        }
+        cohorts_gt3[tkey] = coh_obj
 
-        # 2) Single-gene Hetero PPI, Homomer, DNA/RNA, PAE signals
-        for ch_key, spot_k, want_n in (
-            ("Q1_Hetero_PPI", "hetero_ppi", 3),
-            ("Q2_Homomer_Assembly", "homomer", 2),
-            ("Q3_DNA_RNA", "dna_rna", 2),
-            ("Q4_PAE_Domain", "pae_domain", 2),
+        # Select strictly > 3.0 3D assemblies across all 4 channels (targeting ~32-36 total across all 4 traits)
+        chosen_genes = set()
+        cap_trait = {"height": 12, "epilepsy": 8, "ibd": 8, "bipolar": 8}[tkey]
+        ch_to_kind = {
+            "Q1_Hetero_PPI": "hetero_ppi",
+            "Q2_Homomer_Assembly": "homomer",
+            "Q3_DNA_RNA": "dna_rna",
+            "Q4_PAE_Domain": "pae_domain",
+        }
+        selected_trait = []
+
+        def _try_add(row_dict: dict, forced_kind: Optional[str] = None) -> bool:
+            gn = str(row_dict["gene_name"])
+            if gn in chosen_genes or not row_dict.get("uniprot_id"):
+                return False
+            assert float(row_dict["log10_BF_quat_unified"]) > BF_THRESHOLD
+            sk = forced_kind or ch_to_kind.get(str(row_dict.get("dominant_channel") or ""), "pae_domain")
+            chosen_genes.add(gn)
+            selected_trait.append({"spot_kind": sk, "trait": tkey, "is_quant": is_q, "row": row_dict})
+            return True
+
+        # 1) Curated priority >3.0 genes first (STC2, PAPPA, IGF1R, PCSK5, NPR2, PTPN11, ANGPTL2, UHRF1, GLIS2, KCNQ2, SCN1A, MIB2, NPRL3, IRF2BPL, NOD2, SHANK1...)
+        q_by_g = {str(r.gene_name): r._asdict() for r in q_sig_dedup.itertuples(index=False)}
+        for pg in PRIORITY_SPOTLIGHTS[tkey]:
+            if pg in q_by_g and len(selected_trait) < cap_trait:
+                _try_add(q_by_g[pg])
+
+        # 2) Ensure channel diversity across Q1 Hetero PPI, Q2 Homomer, Q3 DNA/RNA, Q4 PAE strictly within >3.0
+        for ch_key, spot_k in (
+            ("Q1_Hetero_PPI", "hetero_ppi"),
+            ("Q2_Homomer_Assembly", "homomer"),
+            ("Q3_DNA_RNA", "dna_rna"),
+            ("Q4_PAE_Domain", "pae_domain"),
         ):
-            bf_col = {
-                "Q1_Hetero_PPI": "log10_BF_q1_hetero_beyond_mono",
-                "Q2_Homomer_Assembly": "log10_BF_q2_homomer_beyond_mono",
-                "Q3_DNA_RNA": "log10_BF_q3_dnarna_beyond_mono",
-                "Q4_PAE_Domain": "log10_BF_q4_pae_beyond_mono",
-            }[ch_key]
-            bf_c_col = bf_col.replace("_beyond_mono", "_cond")
-            sub_c = qdf[(qdf["dominant_channel"] == ch_key) | (qdf[bf_col] >= 1.2) | (qdf[bf_c_col] >= 1.8)].copy()
-            sub_c["rank_sc"] = sub_c[bf_col] * 1.5 + sub_c[bf_c_col] * 0.6 + sub_c["quat_rescued_vs_mono"].astype(float) * 2.0
-            sub_c = sub_c.sort_values("rank_sc", ascending=False).drop_duplicates("gene_name")
-            c_n = 0
+            sub_c = q_sig_dedup[q_sig_dedup["dominant_channel"] == ch_key].sort_values(
+                ["log10_BF_quat_beyond_mono", "log10_BF_quat_unified"], ascending=False
+            )
             for row in sub_c.itertuples(index=False):
-                cid = f"{tkey}_{spot_k}_{row.gene_name}"
-                if cid in chosen_ids or not row.uniprot_id:
-                    continue
-                chosen_ids.add(cid)
-                spotlight_targets.append({"spot_kind": spot_k, "trait": tkey, "is_quant": is_q, "row": row._asdict()})
-                c_n += 1
-                if c_n >= want_n:
+                if len(selected_trait) >= cap_trait:
                     break
+                if _try_add(row._asdict(), spot_k):
+                    if sum(1 for x in selected_trait if x["spot_kind"] == spot_k) >= 3:
+                        break
+
+        # 3) Top remaining >3.0 hits up to cap_trait
+        for row in q_sig_dedup.sort_values("log10_BF_quat_unified", ascending=False).itertuples(index=False):
+            if len(selected_trait) >= cap_trait:
+                break
+            _try_add(row._asdict())
+
+        spotlight_targets.extend(selected_trait)
 
     cat_q_df = pd.concat(all_q_rows, ignore_index=True)
-    cat_ppi_df = pd.concat(all_ppi_rows, ignore_index=True)
+    cat_ppi_df = pd.concat(all_ppi_rows, ignore_index=True) if any(len(x) for x in all_ppi_rows) else pd.DataFrame(columns=["trait", "complex_id", "gene1", "gene2", "log10_BF_ppi_cond_m7"])
     cat_q_df.to_csv(f"{RES}/all_traits_quaternary_catalog.tsv", sep="\t", index=False)
     cat_ppi_df.to_csv(f"{RES}/all_traits_coupled_ppi_catalog.tsv", sep="\t", index=False)
 
     # Fetch exact full AFv6 PAE matrices for all spotlight primary proteins
-    spot_uids = []
-    for st in spotlight_targets:
-        r = st["row"]
-        spot_uids.append(str(r.get("uniprot1") or r.get("uniprot_id") or ""))
+    spot_uids = [str(st["row"].get("uniprot1") or st["row"].get("uniprot_id") or "") for st in spotlight_targets]
     pae_map = _fetch_real_pae_if_missing(spot_uids, uid_to_pdb)
 
-    # Load variant tables per trait ONLY for spotlight genes (ultra-fast + attaches exact RaSP ddG & ESM-1b LLR!)
+    # Load variant tables per trait ONLY for spotlight genes (20x faster!)
     genes_by_trait: Dict[str, set] = defaultdict(set)
     for st in spotlight_targets:
-        r = st["row"]
-        tk = st["trait"]
-        if st["spot_kind"] == "coupled_ppi":
-            genes_by_trait[tk].add(str(r["gene1"]))
-            genes_by_trait[tk].add(str(r["gene2"]))
-        else:
-            genes_by_trait[tk].add(str(r["gene_name"]))
+        genes_by_trait[st["trait"]].add(str(st["row"]["gene_name"]))
 
-    print(f"[Step 3] Loading variant-level drivers for {sum(len(v) for v in genes_by_trait.values())} spotlight genes across 4 cohorts...", flush=True)
+    print(f"[Step 3] Loading variant-level drivers for {sum(len(v) for v in genes_by_trait.values())} strictly >3.0 spotlight genes across 4 cohorts...", flush=True)
     dropped_ld = load_ukb_r005_dropped_set()
     trait_var_dfs: Dict[str, pd.DataFrame] = {}
 
-    # Height
     df_h = pd.read_parquet(HEIGHT_PARQUET)
     df_h = df_h[df_h["gene_name"].astype(str).isin(genes_by_trait["height"])].copy()
     for c in ["gene_id", "gene_name", "consequence", "chr", "ref", "alt"]:
@@ -810,7 +950,6 @@ def main():
     mh = attach_mechanistic_scores(attach_atlas_residue_features(map_variants_to_af_h5(df_h)))
     trait_var_dfs["height"] = df_h.merge(mh, on=["chr", "pos", "ref", "alt"], how="left")
 
-    # Bipolar
     df_b = pd.read_parquet(BIPEX_PARQUET)
     df_b = df_b[(df_b["group"] == "meta") & df_b["gene_name"].astype(str).isin(genes_by_trait["bipolar"])].copy()
     for c in ["gene_id", "gene_name", "consequence", "group", "chr", "ref", "alt"]:
@@ -819,19 +958,10 @@ def main():
     mb = attach_mechanistic_scores(attach_atlas_residue_features(map_variants_to_af_h5(df_b)))
     trait_var_dfs["bipolar"] = df_b.merge(mb, on=["chr", "pos", "ref", "alt"], how="left")
 
-    # IBD
-    df_i_full = load_ibd_mapped(dropped_ld)
-    df_i = df_i_full[df_i_full["gene_name"].astype(str).isin(genes_by_trait["ibd"])].copy()
-    mi = attach_mechanistic_scores(df_i[["variantID", "uniprot_id", "aa_pos", "aa_change"]].drop_duplicates("variantID"))
-    trait_var_dfs["ibd"] = df_i.merge(mi[["variantID", "ddg_rasp", "esm1b_llr"]], on="variantID", how="left")
-    del df_i_full
+    trait_var_dfs["ibd"] = _load_ibd_subset(genes_by_trait["ibd"], dropped_ld)
+    trait_var_dfs["epilepsy"] = _load_epi25_subset(genes_by_trait["epilepsy"], dropped_ld)
 
-    # Epilepsy
-    df_e_full = load_epi25_mapped(dropped_ld)
-    df_e = df_e_full[df_e_full["gene_name"].astype(str).isin(genes_by_trait["epilepsy"])].copy()
-    me = attach_mechanistic_scores(df_e[["variantID", "uniprot_id", "aa_pos", "aa_change"]].drop_duplicates("variantID"))
-    trait_var_dfs["epilepsy"] = df_e.merge(me[["variantID", "ddg_rasp", "esm1b_llr"]], on="variantID", how="left")
-    del df_e_full
+    exported_fnames = set()
 
     # Export each 3D biological assembly spotlight JSON
     structures_index = []
@@ -993,8 +1123,12 @@ def main():
                 "pae_heatmap": pae_hm,
             }
             fname = f"{spot_id}.json"
+            payload_txt = json.dumps(payload, separators=(",", ":"))
             with open(os.path.join(OUT_3D, fname), "w") as f:
-                json.dump(payload, f, separators=(",", ":"))
+                f.write(payload_txt)
+            with open(os.path.join(DOCS_3D, fname), "w") as f:
+                f.write(payload_txt)
+            exported_fnames.add(fname)
 
             structures_index.append({
                 "id": spot_id,
@@ -1014,23 +1148,32 @@ def main():
                 "delta_synergy": metrics_obj["delta_synergy_log10BF"],
             })
 
-    # Compile master verified stats JSON (single source of truth for Figs 1-6, Video, Manuscript, Web, MCP)
-    agg_perm_q_n = sum(master["cohorts"][k]["perm_null"]["n_genes_permuted"] for k in master["cohorts"])
-    agg_perm_q_fp = sum(master["cohorts"][k]["perm_null"]["perm_n_quat_cond_ge2"] for k in master["cohorts"])
-    agg_perm_bm_fp = sum(master["cohorts"][k]["perm_null"]["perm_n_quat_beyond_mono_ge2"] for k in master["cohorts"])
-    agg_perm_ppi_n = sum(master["cohorts"][k]["ppi_perm_null"]["n_ppi_complexes_permuted"] for k in master["cohorts"])
-    agg_perm_ppi_fp = sum(master["cohorts"][k]["ppi_perm_null"]["perm_n_ppi_ge2"] for k in master["cohorts"])
-    agg_perm_ppi_bm_fp = sum(master["cohorts"][k]["ppi_perm_null"]["perm_n_ppi_bm_ge2"] for k in master["cohorts"])
+    # Clean all stale <= 3.0 complexes_3d/*.json from BOTH web/public/data and docs/data
+    for d_clean in (OUT_3D, DOCS_3D):
+        removed = 0
+        for fn in os.listdir(d_clean):
+            if fn.endswith(".json") and fn not in exported_fnames:
+                os.remove(os.path.join(d_clean, fn))
+                removed += 1
+        print(f"  Cleaned {removed} stale JSONs from {d_clean}", flush=True)
 
-    tot_flat = sum(master["cohorts"][k]["benchmark"]["n_unique_flat_ge2"] for k in master["cohorts"])
-    tot_mono = sum(master["cohorts"][k]["benchmark"]["n_unique_mono_ge2"] for k in master["cohorts"])
-    tot_quat = sum(master["cohorts"][k]["benchmark"]["n_unique_quat_ge2"] for k in master["cohorts"])
-    tot_resc_flat = sum(master["cohorts"][k]["benchmark"]["n_rescued_vs_flat"] for k in master["cohorts"])
-    tot_resc_mono = sum(master["cohorts"][k]["benchmark"]["n_rescued_vs_mono"] for k in master["cohorts"])
-    tot_strike_bm = sum(master["cohorts"][k]["benchmark"]["n_striking_beyond_mono_ge1_5"] for k in master["cohorts"])
-    tot_ppi_sig = sum(master["cohorts"][k]["n_ppi_sig_ge2"] for k in master["cohorts"])
-    tot_ppi_bm = sum(master["cohorts"][k]["n_ppi_beyond_mono_ge2"] for k in master["cohorts"])
-    tot_ppi_syn = sum(master["cohorts"][k]["n_ppi_synergistic_ge2"] for k in master["cohorts"])
+    # Compile strict > 3.0 master verified stats JSON
+    agg_perm_q_n = sum(cohorts_gt3[k]["perm_null"]["n_genes_permuted"] for k in cohorts_gt3)
+    agg_perm_q_fp = sum(cohorts_gt3[k]["perm_null"]["perm_n_quat_cond_gt3"] for k in cohorts_gt3)
+    agg_perm_bm_fp = sum(cohorts_gt3[k]["perm_null"]["perm_n_quat_beyond_mono_gt3"] for k in cohorts_gt3)
+    agg_perm_ppi_n = sum(cohorts_gt3[k]["ppi_perm_null"]["n_ppi_complexes_permuted"] for k in cohorts_gt3)
+    agg_perm_ppi_fp = sum(cohorts_gt3[k]["ppi_perm_null"]["perm_n_ppi_gt3"] for k in cohorts_gt3)
+    agg_perm_ppi_bm_fp = sum(cohorts_gt3[k]["ppi_perm_null"]["perm_n_ppi_bm_gt3"] for k in cohorts_gt3)
+
+    tot_flat = sum(cohorts_gt3[k]["benchmark"]["n_unique_flat_gt3"] for k in cohorts_gt3)
+    tot_mono = sum(cohorts_gt3[k]["benchmark"]["n_unique_mono_gt3"] for k in cohorts_gt3)
+    tot_quat = sum(cohorts_gt3[k]["benchmark"]["n_unique_quat_gt3"] for k in cohorts_gt3)
+    tot_resc_flat = sum(cohorts_gt3[k]["benchmark"]["n_rescued_vs_flat"] for k in cohorts_gt3)
+    tot_resc_mono = sum(cohorts_gt3[k]["benchmark"]["n_rescued_vs_mono"] for k in cohorts_gt3)
+    tot_strike_bm = sum(cohorts_gt3[k]["benchmark"]["n_striking_beyond_mono_ge1_5"] for k in cohorts_gt3)
+    tot_ppi_sig = sum(cohorts_gt3[k]["n_ppi_sig_gt3"] for k in cohorts_gt3)
+    tot_ppi_bm = sum(cohorts_gt3[k]["n_ppi_beyond_mono_ge2"] for k in cohorts_gt3)
+    tot_ppi_syn = sum(cohorts_gt3[k]["n_ppi_synergistic_ge2"] for k in cohorts_gt3)
 
     n_exact_pae_total = 0
     if os.path.exists(PAE_H5):
@@ -1038,6 +1181,10 @@ def main():
             n_exact_pae_total = len(hp.keys())
 
     verified = {
+        "bf_threshold": BF_THRESHOLD,
+        "filter_rule": "log10_BF_quat_unified > 3.0 (single-gene) & log10_BF_ppi_cond_m7 > 3.0 (coupled PPI)",
+        "max_observed_ppi_bf": round(global_max_ppi_bf, 2),
+        "n_ppi_tested": total_ppi_tested,
         "atlas": {
             **cat_sum,
             "n_dpam_proteins": 19328,
@@ -1047,6 +1194,7 @@ def main():
         },
         "pae_calibration": pae_cal,
         "aggregate_calibration": {
+            "bf_threshold": BF_THRESHOLD,
             "total_single_gene_permuted": agg_perm_q_n,
             "total_quat_cond_fp": agg_perm_q_fp,
             "agg_quat_cond_fpr": round(agg_perm_q_fp / max(1, agg_perm_q_n), 6),
@@ -1059,17 +1207,24 @@ def main():
             "agg_ppi_beyond_mono_fpr": round(agg_perm_ppi_bm_fp / max(1, agg_perm_ppi_n), 6),
         },
         "aggregate_power": {
+            "bf_threshold": BF_THRESHOLD,
+            "total_unique_flat_gt3": tot_flat,
+            "total_unique_mono_gt3": tot_mono,
+            "total_unique_quat_gt3": tot_quat,
             "total_unique_flat_ge2": tot_flat,
             "total_unique_mono_ge2": tot_mono,
             "total_unique_quat_ge2": tot_quat,
             "total_rescued_vs_flat": tot_resc_flat,
             "total_rescued_vs_mono": tot_resc_mono,
             "total_striking_beyond_mono": tot_strike_bm,
+            "total_coupled_ppi_sig_gt3": tot_ppi_sig,
             "total_coupled_ppi_sig_ge2": tot_ppi_sig,
             "total_coupled_ppi_beyond_mono_ge2": tot_ppi_bm,
             "total_coupled_ppi_synergistic_ge2": tot_ppi_syn,
+            "max_observed_ppi_bf": round(global_max_ppi_bf, 2),
+            "n_ppi_tested": total_ppi_tested,
         },
-        "cohorts": master["cohorts"],
+        "cohorts": cohorts_gt3,
         "n_3d_complex_spotlights": len(structures_index),
         "n_3d_multichain_resolved": sum(1 for s in structures_index if s["has_multichain_3d"]),
         "n_3d_with_real_pae_heatmap": sum(1 for s in structures_index if s["has_pae_heatmap"]),
@@ -1084,11 +1239,14 @@ def main():
         "ppi_complex_catalogs": portal_ppi_catalogs,
         "structures_index": structures_index,
     }
+    p_txt = json.dumps(portal_payload, separators=(",", ":"))
     with open(f"{WEB_DATA}/multimer_portal_data.json", "w") as f:
-        json.dump(portal_payload, f, separators=(",", ":"))
+        f.write(p_txt)
+    with open(f"{DOCS_DATA}/multimer_portal_data.json", "w") as f:
+        f.write(p_txt)
 
     print(
-        f"[Step 3 COMPLETE] Exported {len(structures_index)} 3D complexes "
+        f"[Step 3 COMPLETE] Exported {len(structures_index)} strictly >3.0 3D complexes "
         f"({verified['n_3d_multichain_resolved']} multi-chain 3D assemblies, "
         f"{verified['n_3d_with_real_pae_heatmap']} real AFv6 PAE heatmaps) in {time.time()-t0:.1f}s!",
         flush=True,

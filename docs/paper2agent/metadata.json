@@ -36,15 +36,15 @@
       },
       {
         "name": "search_quaternary_interface_discoveries",
-        "description": "Search single-gene quaternary PPI, Homomer, DNA/RNA, and PAE-weighted 3D discoveries across all 4 exome cohorts."
+        "description": "Search strictly > 3.0 (log10_BF_quat_unified > 3.0) single-gene quaternary PPI, Homomer, DNA/RNA, and PAE-weighted 3D discoveries (203 unique hits across 4 cohorts)."
       },
       {
         "name": "search_coupled_ppi_complexes",
-        "description": "Search cross-gene coupled two-protein PPI interface complexes (ppi-sBBMR & ppi-sBGMR-RE) across all 4 cohorts."
+        "description": "Search cross-gene coupled two-protein PPI interface complexes strictly at log10 BF > 3.0 (0 complexes exceed 3.0; max observed = 2.72 across 60,012 tested pairs)."
       },
       {
         "name": "list_available_3d_complexes",
-        "description": "List all exported multi-chain 3D biological assemblies, PDB IDs, pDockQ, contact bridges, and PAE heatmaps."
+        "description": "List all 36 strictly > 3.0 exported 3D biological assemblies, PDB IDs, pDockQ, contact bridges, and AFv6 PAE heatmaps."
       },
       {
         "name": "inspect_3d_multimer_complex",
@@ -100,12 +100,12 @@
   ],
   "validation": {
     "status": "PASSED",
-    "verified_at": "2026-12-06T05:25:43Z",
+    "verified_at": "2026-12-12T17:25:39Z",
     "self_test_checks": {
       "proteins_with_interfaces": 8072,
       "bidirectional_ppi_pairs": 9793,
-      "complexes_3d": 56,
-      "sample_complex": "height_ppi_PTH_PTH1R",
+      "complexes_3d": 36,
+      "sample_complex": "height_hetero_ppi_STC2",
       "pae_demo_D_PAE_A": 24.166,
       "synergy_demo_log10BF": 1.9101
     },
