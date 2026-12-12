@@ -27,6 +27,11 @@ export interface ComplexVariant {
   af_case?: number | null
   af_ctrl?: number | null
   odds_ratio?: number | null
+  odds_ratio_obs?: number | null
+  odds_ratio_bayes?: number | null
+  prob_risk?: number | null
+  prob_protect?: number | null
+  log10_bf_var?: number | null
   effect_direction?: ComplexEffectDirection
   effect_text?: string | null
   magnitude: number
@@ -104,26 +109,64 @@ export function formatAfPct(af: number): string {
 
 export function formatOddsRatio(orVal: number): string {
   if (orVal >= 100) return 'OR >99×'
-  if (orVal >= 10) return `OR ${orVal.toFixed(0)}×`
-  if (orVal < 0.1) return `OR ${orVal.toFixed(2)}×`
+  if (orVal < 1.0) return `OR ${orVal.toFixed(2)}×`
   return `OR ${orVal.toFixed(1)}×`
 }
 
-/** Ground-truth sample-size-adjusted variant direction: strictly af_case > af_ctrl / OR > 1 for diseases */
+function resolveComplexOrInfo(v: ComplexVariant): {
+  cases: number | null
+  ctrls: number | null
+  isCaseOnly: boolean
+  isCtrlOnly: boolean
+  orPrimary: number | null
+  orObs: number | null
+  orBayes: number | null
+} {
+  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
+  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  const isCaseOnly = cases !== null && ctrls !== null && cases >= 1 && ctrls === 0
+  const isCtrlOnly = cases !== null && ctrls !== null && cases === 0 && ctrls >= 1
+  const orObs = isFiniteNum(v.odds_ratio_obs) ? v.odds_ratio_obs : null
+  const orBayes = isFiniteNum(v.odds_ratio_bayes) ? v.odds_ratio_bayes : null
+  const bothNonZero = cases !== null && ctrls !== null && cases >= 1 && ctrls >= 1
+  const orPrimary = bothNonZero
+    ? orObs ?? (isFiniteNum(v.odds_ratio) ? v.odds_ratio : orBayes)
+    : isFiniteNum(v.odds_ratio)
+      ? v.odds_ratio
+      : orBayes ?? orObs
+  return { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary, orObs, orBayes }
+}
+
+/** 3-way Bayesian direction: honors backend 'neutral' first, and guards against AF sign inversion */
 export function resolveVariantDirection(
   v: ComplexVariant,
   isQuant: boolean
 ): ComplexEffectDirection {
   if (!isQuant) {
-    if (isFiniteNum(v.af_case) && isFiniteNum(v.af_ctrl) && v.af_case !== v.af_ctrl) {
-      return v.af_case > v.af_ctrl ? 'risk' : 'protective'
+    const afCase: number | null = isFiniteNum(v.af_case) ? v.af_case : null
+    const afCtrl: number | null = isFiniteNum(v.af_ctrl) ? v.af_ctrl : null
+
+    if (v.effect_direction === 'neutral' || v.direction === 0 || v.direction === 'neutral') {
+      return 'neutral'
     }
-    if (isFiniteNum(v.odds_ratio) && v.odds_ratio !== 1.0) {
-      return v.odds_ratio > 1.0 ? 'risk' : 'protective'
+    if (v.effect_direction === 'risk' || v.direction === 'risk' || v.direction === 1) {
+      if (afCase !== null && afCtrl !== null && afCase <= afCtrl) return 'neutral'
+      return 'risk'
     }
-    if (v.effect_direction) return v.effect_direction
-    if (typeof v.direction === 'string') return v.direction
-    if (isFiniteNum(v.direction)) return v.direction > 0 ? 'risk' : v.direction < 0 ? 'protective' : 'neutral'
+    if (v.effect_direction === 'protective' || v.direction === 'protective' || v.direction === -1) {
+      if (afCase !== null && afCtrl !== null && afCase >= afCtrl) return 'neutral'
+      return 'protective'
+    }
+    if (afCase !== null && afCtrl !== null && afCase !== afCtrl) {
+      return afCase > afCtrl ? 'risk' : 'protective'
+    }
+    const { orPrimary } = resolveComplexOrInfo(v)
+    if (orPrimary !== null && orPrimary !== 1.0) {
+      return orPrimary > 1.0 ? 'risk' : 'protective'
+    }
+    return 'neutral'
+  }
+  if (v.effect_direction === 'neutral' || v.direction === 0 || v.direction === 'neutral') {
     return 'neutral'
   }
   const b = isFiniteNum(v.beta_cm)
@@ -159,13 +202,13 @@ export function directionColorHex(dir: ComplexEffectDirection): string {
   if (dir === 'risk' || dir === 'shorter') return '#fb7185' // coral-red risk / shorter
   if (dir === 'protective') return '#38bdf8' // sky-teal protective
   if (dir === 'taller') return '#34d399' // emerald taller
-  return '#94a3b8'
+  return '#64748b' // muted slate neutral
 }
 
 export function formatVariantClinical(
   v: ComplexVariant,
   isQuant: boolean
-): { primary: string; detail: string | null } {
+): { primary: string; detail: string | null; bayesDetail: string | null } {
   if (isQuant) {
     const sd = isFiniteNum(v.beta_sd) ? v.beta_sd : isFiniteNum(v.beta) ? v.beta : null
     const cm = isFiniteNum(v.beta_cm) ? v.beta_cm : sd !== null ? sd * 6.5 : null
@@ -182,22 +225,48 @@ export function formatVariantClinical(
         ? '1 carrier'
         : `${v.n_carriers} carriers`
       : null
-    return { primary, detail }
+    return { primary, detail, bayesDetail: null }
   }
 
-  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
-  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  const dir = resolveVariantDirection(v, false)
+  const { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary, orBayes } = resolveComplexOrInfo(v)
   const counts = cases !== null && ctrls !== null ? `${cases}:${ctrls}` : null
   const afText =
     isFiniteNum(v.af_case) && isFiniteNum(v.af_ctrl)
       ? `Case ${formatAfPct(v.af_case)} vs Ctrl ${formatAfPct(v.af_ctrl)}`
       : null
-  const primary = isFiniteNum(v.odds_ratio)
-    ? formatOddsRatio(v.odds_ratio)
-    : v.effect_text || (counts ? `${counts}` : directionLabel(resolveVariantDirection(v, false)))
+
+  if (isCaseOnly) {
+    const primary =
+      orPrimary !== null
+        ? `Case-only ${cases}:0 · Post. ${formatOddsRatio(orPrimary)}`
+        : `Case-only ${cases}:0`
+    return { primary, detail: afText, bayesDetail: null }
+  }
+  if (isCtrlOnly) {
+    const primary =
+      dir === 'neutral'
+        ? orPrimary !== null
+          ? `Neutral (0:${ctrls} ctrl-only · Post. ${formatOddsRatio(orPrimary)})`
+          : `Neutral (0:${ctrls} ctrl-only)`
+        : orPrimary !== null
+          ? `Ctrl-only 0:${ctrls} · Post. ${formatOddsRatio(orPrimary)}`
+          : `Ctrl-only 0:${ctrls}`
+    return { primary, detail: afText, bayesDetail: null }
+  }
+
+  const primary =
+    dir === 'neutral'
+      ? orPrimary !== null
+        ? `Neutral (${formatOddsRatio(orPrimary)})`
+        : 'Neutral'
+      : orPrimary !== null
+        ? formatOddsRatio(orPrimary)
+        : v.effect_text || (counts ? `${counts}` : directionLabel(dir))
   const detail =
     afText && counts ? `${afText} (${counts})` : afText || (counts ? `Cases:Ctrls ${counts}` : null)
-  return { primary, detail }
+  const bayesDetail = orBayes !== null ? `Bayes Post. ${formatOddsRatio(orBayes)}` : null
+  return { primary, detail, bayesDetail }
 }
 
 export function formatVariantPill(v: ComplexVariant, isQuant: boolean): string {
@@ -211,12 +280,25 @@ export function formatVariantPill(v: ComplexVariant, isQuant: boolean): string {
     }
     return directionLabel(dir)
   }
-  const arrow = dir === 'risk' ? '↑' : dir === 'protective' ? '↓' : ''
-  if (isFiniteNum(v.odds_ratio)) {
-    return `${formatOddsRatio(v.odds_ratio)}${arrow ? ` ${arrow}` : ''}`
+  const { cases, ctrls, isCaseOnly, isCtrlOnly, orPrimary } = resolveComplexOrInfo(v)
+  if (dir === 'neutral') {
+    if (isCtrlOnly && orPrimary !== null) return `Neutral (0:${ctrls} · Post. ${formatOddsRatio(orPrimary)})`
+    return orPrimary !== null ? `Neutral (${formatOddsRatio(orPrimary)})` : 'Neutral'
   }
-  const cases = isFiniteNum(v.cases) ? v.cases : isFiniteNum(v.y) ? v.y : null
-  const ctrls = isFiniteNum(v.ctrls) ? v.ctrls : isFiniteNum(v.c) ? v.c : null
+  const arrow = dir === 'risk' ? '↑' : dir === 'protective' ? '↓' : ''
+  if (isCaseOnly) {
+    return orPrimary !== null
+      ? `Case-only ${cases}:0 · Post. ${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}`
+      : `Case-only ${cases}:0${arrow ? ` ${arrow}` : ''}`
+  }
+  if (isCtrlOnly) {
+    return orPrimary !== null
+      ? `Ctrl-only 0:${ctrls} · Post. ${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}`
+      : `Ctrl-only 0:${ctrls}${arrow ? ` ${arrow}` : ''}`
+  }
+  if (orPrimary !== null) {
+    return `${formatOddsRatio(orPrimary)}${arrow ? ` ${arrow}` : ''}`
+  }
   if (cases !== null && ctrls !== null) return `${cases}:${ctrls}${arrow ? ` ${arrow}` : ''}`
   return directionLabel(dir)
 }
@@ -399,13 +481,16 @@ export const MultimerComplex3DViewer: React.FC<{
     for (const item of mappedV) {
       const { v, px, py } = item
       const dir = resolveVariantDirection(v, data.is_quant)
+      const isNeutral = dir === 'neutral'
       const dirCol = directionColorHex(dir)
       const vKey = `${v.chain}-${v.aa_change}`
       const isHighlight = highlightedKey === vKey || hovered?.aa_change === v.aa_change
-      const isProminent = v.in_interface || v.magnitude >= 2.0
-      const baseRad = isProminent
-        ? Math.min(9.5, 4.4 + Math.sqrt(Math.max(v.magnitude, 0)) * 1.4)
-        : 3.3
+      const isProminent = !isNeutral && (v.in_interface || v.magnitude >= 2.0)
+      const baseRad = isNeutral
+        ? v.in_interface ? 3.2 : 2.6
+        : isProminent
+          ? Math.min(9.5, 4.4 + Math.sqrt(Math.max(v.magnitude, 0)) * 1.4)
+          : 3.3
       const rad = isHighlight ? baseRad + 2.4 : baseRad
 
       const fill =
@@ -426,24 +511,36 @@ export const MultimerComplex3DViewer: React.FC<{
       ctx.beginPath()
       ctx.arc(px, py, rad, 0, Math.PI * 2)
       ctx.fillStyle = fill
-      ctx.globalAlpha = v.in_interface ? 0.96 : v.magnitude >= 2.0 ? 0.92 : 0.45
+      ctx.globalAlpha = isHighlight
+        ? 0.98
+        : isNeutral
+          ? v.in_interface ? 0.52 : 0.30
+          : v.in_interface
+            ? 0.96
+            : v.magnitude >= 2.0
+              ? 0.92
+              : 0.45
       ctx.fill()
       ctx.globalAlpha = 1.0
       ctx.strokeStyle = isHighlight
         ? '#ffffff'
-        : v.in_interface
-          ? '#ffffff'
-          : v.magnitude >= 2.0
-            ? '#fbbf24'
-            : 'rgba(15, 23, 42, 0.9)'
-      ctx.lineWidth = isHighlight ? 2.2 : v.in_interface ? 1.5 : v.magnitude >= 2.0 ? 1.2 : 0.8
+        : isNeutral
+          ? 'rgba(15, 23, 42, 0.65)'
+          : v.in_interface
+            ? '#ffffff'
+            : v.magnitude >= 2.0
+              ? '#fbbf24'
+              : 'rgba(15, 23, 42, 0.9)'
+      ctx.lineWidth = isHighlight ? 2.2 : isNeutral ? 0.75 : v.in_interface ? 1.5 : v.magnitude >= 2.0 ? 1.2 : 0.8
       ctx.stroke()
       projList.push({ x: px, y: py, r: rad + 3, v })
     }
     projectedRef.current = projList
 
-    // Label top 5 driving variants (including top complex-wide drivers like R212W + top interface alleles)
-    const sortedAll = [...visibleVars].sort((a, b) => b.magnitude - a.magnitude)
+    // Label top 5 driving variants — strictly prioritize active non-neutral drivers!
+    const activeVisible = visibleVars.filter((v) => resolveVariantDirection(v, data.is_quant) !== 'neutral')
+    const labelCandidatePool = activeVisible.length > 0 ? activeVisible : visibleVars
+    const sortedAll = [...labelCandidatePool].sort((a, b) => b.magnitude - a.magnitude)
     const topLabels: ComplexVariant[] = []
     const seenLbl = new Set<string>()
     for (const v of sortedAll) {
@@ -462,6 +559,15 @@ export const MultimerComplex3DViewer: React.FC<{
       if (!seenLbl.has(k)) {
         seenLbl.add(k)
         topLabels.push(v)
+      }
+    }
+    if (topLabels.length === 0) {
+      for (const v of sortedAll.slice(0, 3)) {
+        const k = `${v.chain}-${v.aa_change}`
+        if (!seenLbl.has(k)) {
+          seenLbl.add(k)
+          topLabels.push(v)
+        }
       }
     }
 
@@ -484,10 +590,10 @@ export const MultimerComplex3DViewer: React.FC<{
       const statTxt = formatVariantPill(v, data.is_quant)
       const chTag = data.kind === 'coupled_ppi' ? `[${v.chain === 'A' ? data.gene1 : data.gene2}] ` : ''
       const label = `${chTag}${v.aa_change} · ${statTxt}`
-      const w = ctx.measureText(label).width + 18
+      const w = Math.min(ctx.measureText(label).width + 18, Math.max(100, W - 20))
       const h = 19
-      const lx = Math.max(10, Math.min(W - w - 10, px + w + 16 > W ? px - w - 12 : px + 12))
-      const ly = Math.max(60, Math.min(H - h - 36, py - 12))
+      const lx = Math.max(10, Math.min(Math.max(10, W - w - 10), px + w + 16 > W ? px - w - 12 : px + 12))
+      const ly = Math.max(60, Math.min(Math.max(60, H - h - 36), py - 12))
       return { v, ax: px, ay: py, x: lx, y: ly, w, h, label, col }
     })
 
@@ -503,8 +609,8 @@ export const MultimerComplex3DViewer: React.FC<{
             if (a.y <= b.y) { a.y -= dy; b.y += dy } else { a.y += dy; b.y -= dy }
           }
         }
-        pills[i].x = Math.max(10, Math.min(W - pills[i].w - 10, pills[i].x))
-        pills[i].y = Math.max(60, Math.min(H - pills[i].h - 36, pills[i].y))
+        pills[i].x = Math.max(10, Math.min(Math.max(10, W - pills[i].w - 10), pills[i].x))
+        pills[i].y = Math.max(60, Math.min(Math.max(60, H - pills[i].h - 36), pills[i].y))
       }
     }
 
@@ -555,7 +661,7 @@ export const MultimerComplex3DViewer: React.FC<{
     )
 
     // Direction color key bottom-right
-    const keyW = 248
+    const keyW = data.is_quant ? 236 : 300
     const keyX = W - keyW - 10
     const keyY = H - 30
     ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'
@@ -566,11 +672,15 @@ export const MultimerComplex3DViewer: React.FC<{
     ctx.stroke()
     ctx.font = '600 9.5px "JetBrains Mono", monospace'
     ctx.fillStyle = '#fb7185'
-    ctx.fillText(data.is_quant ? '● Shorter ↓' : '● Risk ↑ (OR>1)', keyX + 8, keyY + 14.5)
+    ctx.fillText(data.is_quant ? '● Shorter ↓' : '● Risk ↑', keyX + 8, keyY + 14.5)
     ctx.fillStyle = data.is_quant ? '#34d399' : '#38bdf8'
-    ctx.fillText(data.is_quant ? '● Taller ↑' : '● Protect ↓', keyX + 105, keyY + 14.5)
+    ctx.fillText(data.is_quant ? '● Taller ↑' : '● Protect ↓', keyX + (data.is_quant ? 92 : 76), keyY + 14.5)
+    if (!data.is_quant) {
+      ctx.fillStyle = '#94a3b8'
+      ctx.fillText('● Neutral', keyX + 164, keyY + 14.5)
+    }
     ctx.fillStyle = '#e2e8f0'
-    ctx.fillText('○ Iface', keyX + 190, keyY + 14.5)
+    ctx.fillText('○ Iface', keyX + (data.is_quant ? 174 : 238), keyY + 14.5)
 
     ctx.restore()
   }, [data, rot, viewMode, showPartner, showBridges, bounds, ifaceSetA, ifaceSetB, highlightedKey, hovered])
@@ -744,6 +854,11 @@ export const MultimerComplex3DViewer: React.FC<{
                     </span>
                   )}
                 </div>
+                {!data.is_quant && hClin.bayesDetail && (
+                  <div className="mt-0.5 text-[10.5px] text-slate-400">
+                    {hClin.bayesDetail}
+                  </div>
+                )}
                 <div className="mt-1 text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
                   {hovered.am != null && <span>AM={hovered.am.toFixed(2)}</span>}
                   {hovered.ddg != null && <span>ΔΔG={hovered.ddg >= 0 ? '+' : ''}{hovered.ddg.toFixed(1)}</span>}

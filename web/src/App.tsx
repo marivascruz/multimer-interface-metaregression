@@ -611,7 +611,7 @@ export default function App() {
 
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[11px] font-mono text-slate-400">
-                        Top rare coding variants (direction calibrated by exact sample-size-adjusted allele frequency)
+                        Top rare coding variants (exact observed OR when both counts ≥ 1 · Bayesian posterior direction)
                       </div>
                       <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px] font-mono">
                         <button
@@ -656,7 +656,12 @@ export default function App() {
                         <tbody className="divide-y divide-slate-800/60">
                           {spot3d.variants
                             .filter((v) => (!ifaceOnlyTable ? true : v.in_interface))
-                            .sort((a, b) => b.magnitude - a.magnitude)
+                            .sort((a, b) => {
+                              const aN = resolveVariantDirection(a, spot3d.is_quant) === 'neutral' ? 1 : 0
+                              const bN = resolveVariantDirection(b, spot3d.is_quant) === 'neutral' ? 1 : 0
+                              if (aN !== bN) return aN - bN
+                              return b.magnitude - a.magnitude
+                            })
                             .slice(0, 10)
                             .map((v, i) => {
                               const dir = resolveVariantDirection(v, spot3d.is_quant)

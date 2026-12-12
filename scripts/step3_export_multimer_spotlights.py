@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 import requests
 from scipy.spatial.distance import cdist
+from scipy.special import logsumexp
 
 sys.path.insert(0, "/Users/bonanza/.gemini/antigravity/scratch/spatial-metaregression/src")
 sys.path.insert(0, "/Users/bonanza/.gemini/antigravity/scratch/mechanistic-spatial-metaregression/src")
@@ -407,6 +408,101 @@ def _fmt_af_pct(af: float) -> str:
     return f"{pct:.5f}%"
 
 
+_BAYES_BETA_GRID = np.linspace(-6.0, 6.0, 81, dtype=np.float64)
+_BAYES_LOG_PRIOR = -0.5 * (_BAYES_BETA_GRID / 1.0) ** 2
+_BAYES_LOG_PRIOR_NORM = _BAYES_LOG_PRIOR - float(logsumexp(_BAYES_LOG_PRIOR))
+_BAYES_POS_MASK = _BAYES_BETA_GRID > 0.0
+_BAYES_NEG_MASK = _BAYES_BETA_GRID < 0.0
+_BAYES_ZERO_IDX = int(np.where(_BAYES_BETA_GRID == 0.0)[0][0])
+
+
+def _round_or(x: float) -> float:
+    if x >= 1.0:
+        r = round(x, 2)
+        if x > 1.0 and r <= 1.0:
+            r = round(x, 4)
+        return r
+    if x >= 0.1:
+        r = round(x, 3)
+        if x < 1.0 and r >= 1.0:
+            r = round(x, 4)
+        return r
+    if x >= 0.01:
+        return round(x, 4)
+    return round(x, 6)
+
+
+def _fmt_or_display(v: float) -> str:
+    if v >= 100.0:
+        return f"{v:.0f}×"
+    if v >= 1.0:
+        return f"{v:.1f}×"
+    if v >= 0.1:
+        return f"{v:.2f}×"
+    return f"{v:.3f}×"
+
+
+def _bayes_log_or_posterior(y: int, c: int, an_case: float, an_ctrl: float) -> dict:
+    """Gold-standard exact observed OR (when y>=1 & c>=1) + 1D Bayes Normal(0,1) posterior & 3-way direction."""
+    m = y + c
+    o = math.log(max(an_case, 1.0) / max(an_ctrl, 1.0))
+    eta = o + _BAYES_BETA_GRID
+    ll = y * eta - m * np.logaddexp(0.0, eta)
+    ll0 = y * o - m * float(np.logaddexp(0.0, o))
+    log_post = ll + _BAYES_LOG_PRIOR_NORM
+    lse = float(logsumexp(log_post))
+    log10_bf = (lse - ll0) / math.log(10.0)
+    w = np.exp(log_post - lse)
+    beta_post = float(np.sum(w * _BAYES_BETA_GRID))
+    or_bayes_raw = math.exp(beta_post)
+    w0 = float(w[_BAYES_ZERO_IDX])
+    prob_risk_r = round(float(np.sum(w[_BAYES_POS_MASK])) + 0.5 * w0, 4)
+    prob_protect_r = round(float(np.sum(w[_BAYES_NEG_MASK])) + 0.5 * w0, 4)
+    or_bayes_r = _round_or(or_bayes_raw)
+    af_c = y / an_case
+    af_t = c / an_ctrl
+    if y >= 1 and c >= 1:
+        or_obs_raw = (y / max(1.0, an_case - y)) / (c / max(1.0, an_ctrl - c))
+        or_obs_r = _round_or(or_obs_raw)
+        or_val = or_obs_r
+    else:
+        or_obs_r = None
+        or_val = or_bayes_r
+    if af_c > af_t and or_val > 1.0 and (prob_risk_r >= 0.70 or (y >= 1 and or_val >= 1.15)):
+        eff_dir, direc = "risk", 1
+    elif af_c < af_t and or_val < 1.0 and prob_protect_r >= 0.80 and or_bayes_r <= 0.75:
+        eff_dir, direc = "protective", -1
+    else:
+        eff_dir, direc = "neutral", 0
+    or_fmt = _fmt_or_display(or_val)
+    if y >= 1 and c == 0:
+        eff_txt = (
+            f"Case-only ({y}:0) · Post. OR {or_fmt} · Case {_fmt_af_pct(af_c)} vs Ctrl 0%"
+            if eff_dir == "risk"
+            else f"Neutral ({y}:0 case-only · Post. OR {or_fmt}) · Case {_fmt_af_pct(af_c)} vs Ctrl 0%"
+        )
+    elif y == 0 and c >= 1:
+        eff_txt = (
+            f"Ctrl-only (0:{c}) · Post. OR {or_fmt} · Case 0% vs Ctrl {_fmt_af_pct(af_t)}"
+            if eff_dir == "protective"
+            else f"Neutral (0:{c} ctrl-only · Post. OR {or_fmt}) · Case 0% vs Ctrl {_fmt_af_pct(af_t)}"
+        )
+    else:
+        eff_txt = (
+            f"Neutral (OR {or_fmt}) · Case {_fmt_af_pct(af_c)} vs Ctrl {_fmt_af_pct(af_t)} ({y}:{c})"
+            if eff_dir == "neutral"
+            else f"OR {or_fmt} · Case {_fmt_af_pct(af_c)} vs Ctrl {_fmt_af_pct(af_t)} ({y}:{c})"
+        )
+    return {
+        "beta_post": beta_post, "or_val": or_val,
+        "odds_ratio_obs": or_obs_r, "odds_ratio_bayes": or_bayes_r,
+        "prob_risk": prob_risk_r, "prob_protect": prob_protect_r,
+        "log10_bf_var": round(log10_bf, 3), "effect_direction": eff_dir,
+        "direction": direc, "af_case_raw": af_c, "af_ctrl_raw": af_t,
+        "effect_text": eff_txt,
+    }
+
+
 def _extract_variants_for_chain(
     df_trait: pd.DataFrame,
     gene_name: str,
@@ -459,7 +555,8 @@ def _extract_variants_for_chain(
             eff_dir = "taller" if beta >= 0.02 else ("shorter" if beta <= -0.02 else "neutral")
             sgn_txt = "−" if beta < 0 else "+"
             eff_txt = f"{sgn_txt}{abs(beta):.2f} SD ({sgn_txt}{abs(beta * 6.5):.1f} cm)"
-            y_v = c_v = an_ca_i = an_ct_i = af_ca_v = af_ct_v = or_val = None
+            y_v = c_v = an_ca_i = an_ct_i = af_ca_v = af_ct_v = or_val = or_obs_v = or_bayes_v = None
+            p_risk_v = p_prot_v = l10_bf_v = None
         else:
             y_v = int(getattr(row, "ac_case", 0) or 0)
             c_v = int(getattr(row, "ac_ctrl", 0) or 0)
@@ -473,38 +570,23 @@ def _extract_variants_for_chain(
             an_ct_f = float(an_ct)
             an_ca_i = int(round(an_ca_f))
             an_ct_i = int(round(an_ct_f))
-            af_ca_raw = y_v / an_ca_f
-            af_ct_raw = c_v / an_ct_f
-            p0 = an_ca_f / (an_ca_f + an_ct_f)
-            q0 = 1.0 - p0
-            r0 = an_ca_f / an_ct_f
-            # Exact Empirical-Bayes Beta(p0, 1-p0) posterior Odds Ratio:
-            # algebraically guarantees (af_case > af_ctrl) <=> (or_raw > 1.0)
-            # and (af_case < af_ctrl) <=> (or_raw < 1.0) for ANY case:control ratio!
-            or_raw = (
-                ((y_v + p0) / (c_v + q0)) / max(r0, 1e-12)
-            ) * ((1.0 - c_v / an_ct_f) / max(1.0 - y_v / an_ca_f, 1e-12))
-
-            af_ca_v = round(af_ca_raw, 7)
-            af_ct_v = round(af_ct_raw, 7)
-            if af_ca_raw > af_ct_raw:
-                direc = 1
-                eff_dir = "risk"
-                or_val = max(1.01, round(min(99.9, or_raw), 2))
-            elif af_ca_raw < af_ct_raw:
-                direc = -1
-                eff_dir = "protective"
-                or_val = min(0.99, round(max(0.01, or_raw), 2))
-            else:
-                direc = 0
-                eff_dir = "neutral"
-                or_val = 1.0
-
-            or_fmt = f"{or_val:.1f}×" if or_val >= 1.0 else f"{or_val:.2f}×"
-            eff_txt = f"OR {or_fmt} · Case {_fmt_af_pct(af_ca_raw)} vs Ctrl {_fmt_af_pct(af_ct_raw)} ({y_v}:{c_v})"
-            n_carr = y_v + c_v
-            rank_sc = abs(math.log(max(or_raw, 1e-4))) * math.sqrt(max(n_carr * p0 * q0, 1e-4))
-            mag = min(8.0, rank_sc)
+            am_filled = float(am) if (pd.notna(am) and np.isfinite(am)) else 0.25
+            bp = _bayes_log_or_posterior(y_v, c_v, an_ca_f, an_ct_f)
+            af_ca_raw = bp["af_case_raw"]
+            af_ct_raw = bp["af_ctrl_raw"]
+            af_ca_v = round(af_ca_raw, 8)
+            af_ct_v = round(af_ct_raw, 8)
+            or_val = bp["or_val"]
+            or_obs_v = bp["odds_ratio_obs"]
+            or_bayes_v = bp["odds_ratio_bayes"]
+            direc = bp["direction"]
+            eff_dir = bp["effect_direction"]
+            p_risk_v = bp["prob_risk"]
+            p_prot_v = bp["prob_protect"]
+            l10_bf_v = bp["log10_bf_var"]
+            eff_txt = bp["effect_text"]
+            rank_sc = max(0.0, l10_bf_v) + 0.15 * abs(bp["beta_post"]) * (1.0 + am_filled) + (0.25 if direc != 0 else 0.0)
+            mag = min(8.0, max(0.0, l10_bf_v) + 0.85 * abs(bp["beta_post"]) * (1.0 if direc != 0 else 0.30))
             beta, z = None, None
 
         out.append({
@@ -526,6 +608,11 @@ def _extract_variants_for_chain(
             "af_case": af_ca_v,
             "af_ctrl": af_ct_v,
             "odds_ratio": or_val,
+            "odds_ratio_obs": or_obs_v,
+            "odds_ratio_bayes": or_bayes_v,
+            "prob_risk": p_risk_v,
+            "prob_protect": p_prot_v,
+            "log10_bf_var": l10_bf_v,
             "effect_direction": eff_dir,
             "effect_text": eff_txt,
             "magnitude": round(float(mag), 3),
@@ -549,17 +636,29 @@ def _extract_variants_for_chain(
         if not is_quant:
             af_c_ex = v["y"] / v["an_case"]
             af_t_ex = v["c"] / v["an_ctrl"]
-            if af_c_ex > af_t_ex:
-                assert v["direction"] == 1 and v["effect_direction"] == "risk" and v["odds_ratio"] > 1.0, (
-                    f"Risk sign/OR mismatch in {gene_name}: {v}"
-                )
-            elif af_c_ex < af_t_ex:
-                assert v["direction"] == -1 and v["effect_direction"] == "protective" and v["odds_ratio"] < 1.0, (
-                    f"Protective sign/OR mismatch in {gene_name}: {v}"
+            if v["y"] >= 1 and v["c"] >= 1:
+                or_ex = (v["y"] / max(1.0, v["an_case"] - v["y"])) / (v["c"] / max(1.0, v["an_ctrl"] - v["c"]))
+                assert abs(v["odds_ratio"] - or_ex) / max(or_ex, 1e-9) < 0.02, (
+                    f"Observed OR mismatch in {gene_name}: {v} vs {or_ex}"
                 )
             else:
-                assert v["direction"] == 0 and v["effect_direction"] == "neutral" and v["odds_ratio"] == 1.0, (
+                assert v["odds_ratio_obs"] is None and v["odds_ratio"] == v["odds_ratio_bayes"]
+            if v["direction"] == 1 or v["effect_direction"] == "risk":
+                assert af_c_ex > af_t_ex and v["direction"] == 1 and v["effect_direction"] == "risk" and v["odds_ratio"] > 1.0, (
+                    f"Risk sign/OR mismatch in {gene_name}: {v}"
+                )
+            elif v["direction"] == -1 or v["effect_direction"] == "protective":
+                assert (
+                    af_c_ex < af_t_ex and v["direction"] == -1 and v["effect_direction"] == "protective"
+                    and v["odds_ratio"] < 1.0 and v["odds_ratio_bayes"] <= 0.75 and v["prob_protect"] >= 0.80
+                ), f"Protective sign/OR mismatch in {gene_name}: {v}"
+            else:
+                assert v["direction"] == 0 and v["effect_direction"] == "neutral", (
                     f"Neutral sign/OR mismatch in {gene_name}: {v}"
+                )
+            if v["an_ctrl"] >= 10.0 * v["an_case"] and v["y"] == 0 and 1 <= v["c"] <= 5:
+                assert v["direction"] == 0 and v["effect_direction"] == "neutral", (
+                    f"Neutral control allele falsely labeled protective in {gene_name}: {v}"
                 )
     return res
 
