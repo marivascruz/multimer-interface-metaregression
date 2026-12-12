@@ -36,7 +36,7 @@
       },
       {
         "name": "search_quaternary_interface_discoveries",
-        "description": "Search strictly > 3.0 (log10_BF_quat_unified > 3.0) single-gene quaternary PPI, Homomer, DNA/RNA, and PAE-weighted 3D discoveries (203 unique hits across 4 cohorts)."
+        "description": "Search strictly multimer-only discoveries (best_multimer_bf > 3.0 AND log10_BF_flat <= 3.0 AND log10_BF_mono_unified <= 3.0): 8 genes across 4 cohorts (5 inter-chain Q1-Q3 PPI/homomer/ligand interfaces + 3 Q4 PAE rigid-domain assemblies), missed by solo-gene meta-regression at log10 BF > 3."
       },
       {
         "name": "search_coupled_ppi_complexes",
@@ -44,7 +44,7 @@
       },
       {
         "name": "list_available_3d_complexes",
-        "description": "List all 36 strictly > 3.0 exported 3D biological assemblies, PDB IDs, pDockQ, contact bridges, and AFv6 PAE heatmaps."
+        "description": "List all 8 strictly multimer-only (> 3.0, missed by solo-gene flat & monomer > 3.0) exported 3D biological assemblies (5 inter-chain Q1-Q3 + 3 PAE Q4, 4 multi-chain resolved), PDB IDs, pDockQ, contact bridges, and AFv6 PAE heatmaps."
       },
       {
         "name": "inspect_3d_multimer_complex",
@@ -68,7 +68,7 @@
       },
       {
         "uri": "paper://multimer-interface-metaregression/coupled-ppi-complexes",
-        "name": "Top Cross-Gene Coupled Two-Protein PPI Discoveries",
+        "name": "Cross-Gene Coupled Two-Protein PPI Audit (0 > 3.0 across 60,012 pairs)",
         "mimeType": "application/json"
       },
       {
@@ -93,19 +93,21 @@
     ]
   },
   "sample_prompts": [
-    "Identify the top heteromeric PPI and homomer biological-assembly signals strictly beyond monomer 3D pockets across Epilepsy, IBD, Bipolar, and Standing Height.",
-    "List cross-gene coupled two-protein PPI complexes with concordant rare-variant drivers on BOTH facing chains.",
-    "Inspect a flagship multi-chain 3D biological assembly and its real AlphaFold v6 PAE domain matrix.",
+    "List all 8 multimer-only discoveries (log10 BF > 3.0) missed by solo-gene flat and monomer 3D meta-regression across Height, IBD, Epilepsy, and Bipolar.",
+    "Inspect the DOT1L <-> Histone H4 (6NJ9), CDAN1 homomer (9CVC), TFDP2 <-> E2F2, or DHDDS <-> NUS1 (7PAX) 3D biological assembly and AFv6 PAE domain matrix.",
+    "Check the permutation null FPR for multimer-only discoveries (1/71,268 = 0.0014%) and the coupled A<->B PPI audit (0/60,012 > 3.0, max 2.72).",
     "Compute how PAE-weighted distance suppresses a phantom 10 A cross-linker contact with PAE = 22 A."
   ],
   "validation": {
     "status": "PASSED",
-    "verified_at": "2026-12-12T17:25:39Z",
+    "verified_at": "2026-12-12T19:35:00Z",
     "self_test_checks": {
       "proteins_with_interfaces": 8072,
       "bidirectional_ppi_pairs": 9793,
-      "complexes_3d": 36,
-      "sample_complex": "height_hetero_ppi_STC2",
+      "multimer_only_discoveries_gt3": 8,
+      "interchain_ppi_discoveries_gt3": 5,
+      "complexes_3d": 8,
+      "sample_complex": "height_hetero_ppi_DOT1L",
       "pae_demo_D_PAE_A": 24.166,
       "synergy_demo_log10BF": 1.9101
     },

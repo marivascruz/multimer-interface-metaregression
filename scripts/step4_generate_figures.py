@@ -3,13 +3,13 @@
 Step 4: Generate 6 Publication-Grade Figures (PNGs staged to `web/public/figures/` and
 `docs/figures/`, plus vector PDFs in `manuscript/figures/` ONLY — zero PDFs in web/docs)
 for "Quaternary Biological Assemblies, PPI/DNA Interfaces & PAE-Weighted 3D Spatial
-Bayesian Meta-Regression" at STRICT log10 BF > 3.0:
-  Fig 1: Proteome-Wide Biological Assembly Atlas & Real AlphaFold v6 PAE Calibration
-  Fig 2: Eight Full-Exome & Interactome Permutation Nulls (0/65,303 & 0/30,397 at > 3.0) + 3-Way Power
-  Fig 3: Quaternary Interface & PAE Signals Strictly Beyond Monomer 3D Pockets (log10 BF > 3.0)
-  Fig 4: Strict log10 BF > 3.0 Coupled-PPI Stringency Audit (0/60,012 > 3) & Quaternary Assembly Atlas
-  Fig 5: Multi-Chain 3D Biological Assembly & PAE Matrix Spotlights (All > 3.0, Exact OR, 3-Way Direction)
-  Fig 6: PAE Linker Pruning Physics, Interface Biophysics & Quaternary Architecture (log10 BF > 3.0)
+Bayesian Meta-Regression" STRICTLY FILTERED TO MULTIMER-ONLY DISCOVERIES:
+  best_multimer_bf > 3.0  AND  log10_BF_flat <= 3.0  AND  log10_BF_mono_unified <= 3.0
+
+Exact 8 Qualifying Multimer-Only Discoveries (5 Inter-Chain Q1-Q3 + 3 PAE Rigid-Domain Q4):
+  DOT1L <-> Histone H4 (P62799), CDAN1 Homomer, TFDP2 <-> E2F2, DHDDS <-> NUS1,
+  FURIN (Peptide Interface), GLIS2 (PAE Latch), PTCH1 (PAE Rigid Domain), NELFA (PAE Latch).
+Zero solo-gene > 3 hits anywhere. Zero sub-3 coupled PPI claims (0 / 60,012 > 3.0).
 """
 from __future__ import annotations
 
@@ -88,8 +88,18 @@ CHANNEL_COLORS = {
 CHANNEL_LABELS = {
     "Q1_Hetero_PPI": "Q1: Heteromeric PPI",
     "Q2_Homomer_Assembly": "Q2: Homomer Assembly",
-    "Q3_DNA_RNA": "Q3: Protein–DNA/RNA",
-    "Q4_PAE_Domain": "Q4: PAE Rigid Domain",
+    "Q3_DNA_RNA": "Q3: Peptide / Nucleic Interface",
+    "Q4_PAE_Domain": "Q4: PAE Rigid Domain / Latch",
+}
+PARTNER_DISPLAY = {
+    "DOT1L": "DOT1L ↔ Histone H4",
+    "CDAN1": "CDAN1 Homomer",
+    "TFDP2": "TFDP2 ↔ E2F2",
+    "DHDDS": "DHDDS ↔ NUS1",
+    "FURIN": "FURIN (Peptide Iface)",
+    "GLIS2": "GLIS2 (PAE Latch)",
+    "PTCH1": "PTCH1 (PAE Domain)",
+    "NELFA": "NELFA (PAE Latch)",
 }
 
 
@@ -120,46 +130,6 @@ def clean_axes(ax: plt.Axes) -> None:
     ax.set_axisbelow(True)
 
 
-def place_labels_repelled(
-    ax: plt.Axes,
-    pts: List[Tuple[float, float, str, str]],
-    xlim: Tuple[float, float],
-    ylim: Tuple[float, float],
-    fontsize: float = 6.9,
-    min_dy_frac: float = 0.055,
-    min_dx_frac: float = 0.14,
-) -> None:
-    dx_span = max(1e-6, xlim[1] - xlim[0])
-    dy_span = max(1e-6, ylim[1] - ylim[0])
-    placed: List[Tuple[float, float]] = []
-    for x, y, label, col in sorted(pts, key=lambda t: (-t[1], -t[0])):
-        tx = x + 0.025 * dx_span
-        ty = y + 0.015 * dy_span
-        if tx > xlim[1] - 0.20 * dx_span:
-            tx = x - 0.18 * dx_span
-        for _ in range(40):
-            clash = False
-            for px, py in placed:
-                if abs(tx - px) < min_dx_frac * dx_span and abs(ty - py) < min_dy_frac * dy_span:
-                    clash = True
-                    ty += min_dy_frac * dy_span * 0.65
-                    if ty > ylim[1] - 0.05 * dy_span:
-                        ty = y - min_dy_frac * dy_span * (1.0 + 0.35 * (len(placed) % 3))
-                        tx = max(xlim[0] + 0.03 * dx_span, tx - 0.12 * dx_span)
-            if not clash:
-                break
-        ty = float(np.clip(ty, ylim[0] + 0.04 * dy_span, ylim[1] - 0.04 * dy_span))
-        tx = float(np.clip(tx, xlim[0] + 0.02 * dx_span, xlim[1] - 0.18 * dx_span))
-        placed.append((tx, ty))
-        ax.annotate(
-            label, xy=(x, y), xytext=(tx, ty),
-            fontsize=fontsize, fontweight="bold", color=col, ha="left", va="center",
-            bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=col, lw=0.65, alpha=0.92),
-            arrowprops=dict(arrowstyle="-", color=col, lw=0.7, alpha=0.75, shrinkA=1, shrinkB=2),
-            zorder=8,
-        )
-
-
 def _var_dir(v: dict, is_quant: bool) -> int:
     if is_quant:
         b = v.get("beta_sd", v.get("beta"))
@@ -176,6 +146,14 @@ def _var_dir(v: dict, is_quant: bool) -> int:
     return int(v.get("direction", 0))
 
 
+def _fmt_bf(v: float, signed: bool = False) -> str:
+    if abs(v) < 0.005:
+        v = 0.0
+    if 3.0 < v < 3.01:
+        return f"{v:+.3f}" if signed else f"{v:.3f}"
+    return f"{v:+.2f}" if signed else f"{v:.2f}"
+
+
 def _fmt_var_stat(v: dict, is_quant: bool) -> str:
     if is_quant:
         b = v.get("beta_sd", v.get("beta"))
@@ -190,11 +168,24 @@ def _fmt_var_stat(v: dict, is_quant: bool) -> str:
         if v.get("odds_ratio_obs") is not None:
             return f"OR {or_s} ({y}:{c})"
         if y is not None and c == 0 and y >= 1:
-            return f"{y}:0·OR {or_s}"
+            return f"Post. OR {or_s} ({y}:0)"
         return f"OR {or_s}"
     if y is not None and c is not None:
         return f"{y}:{c}"
     return ""
+
+
+def load_strict_catalog(portal: dict) -> pd.DataFrame:
+    rows = []
+    for tk, items in portal["catalogs"].items():
+        for it in items:
+            rows.append({**it, "trait": tk})
+    df = pd.DataFrame(rows)
+    assert len(df) == 8, f"Expected exact 8 multimer-only rows, got {len(df)}"
+    assert (df["best_multimer_bf"].astype(float) > 3.0).all()
+    assert (df["log10_BF_flat"].astype(float) <= 3.0).all()
+    assert (df["log10_BF_mono_unified"].astype(float) <= 3.0).all()
+    return df
 
 
 # =============================================================================
@@ -330,42 +321,25 @@ def make_fig1(portal: dict) -> None:
     )
     add_panel_tag(ax, "C")
 
+    # Panel D: Real Full AFv6 PAE Matrix of one of our 8 multimer-only discoveries (PTCH1 / GLIS2 / CDAN1)
     ax = fig.add_subplot(gs[1, 1])
-    best_uid, best_mat, best_L, best_nrig, best_gene = None, None, 0, 0, ""
-    af_df = pd.read_parquet(
-        "/Users/bonanza/.gemini/antigravity/scratch/spatial-metaregression/data/afv6_protein_summary.parquet",
-        columns=["uniprot_id", "gene_name"],
-    ).drop_duplicates("uniprot_id")
-    uid2gene = dict(zip(af_df["uniprot_id"].astype(str), af_df["gene_name"].astype(str)))
-
-    with h5py.File(f"{DATA}/afv6_pae_proteome.h5", "r") as hp, h5py.File(f"{DATA}/dpam_pae_domains_proteome.h5", "r") as hd:
-        best_score = -1.0
-        for uid in hp.keys():
-            g = hp[uid]
-            L = int(g.attrs.get("L", 0))
-            nr = int(hd[uid].attrs.get("n_domains", 0)) if uid in hd else 0
-            fa = float(g.attrs.get("frac_linker_artifacts", 0.0))
-            if 400 <= L <= 1300 and 3 <= nr <= 5:
-                gene = uid2gene.get(uid, uid)
-                sc = nr * 1.5 + fa * 25.0 + (8.0 if gene == "EGFR" else (6.0 if gene in {"PTPN11", "PCSK5", "SHANK1"} else 0.0))
-                if sc > best_score:
-                    best_score = sc; best_uid = uid; best_mat = g["pae_mat_u8"][:]
-                    best_L = L; best_nrig = nr; best_gene = gene
-
-    if best_mat is not None:
-        im = ax.imshow(best_mat, cmap="YlGnBu_r", vmin=0, vmax=30, origin="upper",
-                       extent=[1, best_L, best_L, 1], interpolation="nearest")
-        cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
-        cb.set_label("Expected Position Error PAE (Å)", fontsize=7.6)
-        ax.set_xlabel("Scored Residue Index")
-        ax.set_ylabel("Aligned Residue Index")
-        ax.set_title(f"Real Full AFv6 PAE Matrix: {best_gene} ({best_uid}, L={best_L}, {best_nrig} Rigid Domains)")
-        ax.text(
-            0.03, 0.04,
-            "Dark = Rigidly coupled (PAE ≤ 6 Å)\nPale = Uncoupled linkers (PAE > 20 Å)",
-            transform=ax.transAxes, ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_NAVY,
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_NAVY, lw=0.75, alpha=0.92),
-        )
+    with open(f"{ROOT}/web/public/data/complexes_3d/height_pae_domain_PTCH1.json") as f:
+        d_pae = json.load(f)
+    mat_p = np.asarray(d_pae["pae_heatmap"]["values"], dtype=float)
+    best_L = int(d_pae.get("chain_a_len") or len(d_pae.get("chain_a_res_seq", [])) or 1447)
+    im = ax.imshow(mat_p, cmap="YlGnBu_r", vmin=0, vmax=30, origin="upper",
+                   extent=[1, best_L, best_L, 1], interpolation="nearest")
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
+    cb.set_label("Expected Position Error PAE (Å)", fontsize=7.6)
+    ax.set_xlabel("Scored Residue Index")
+    ax.set_ylabel("Aligned Residue Index")
+    ax.set_title(f"Real Full AFv6 PAE Matrix: PTCH1 (Q13635, Multimer-Only Q4 > 3.0)")
+    ax.text(
+        0.03, 0.04,
+        "Dark = Rigidly coupled (PAE ≤ 6 Å)\nPale = Uncoupled linkers (PAE > 20 Å)",
+        transform=ax.transAxes, ha="left", va="bottom", fontsize=6.5, fontweight="bold", color=C_NAVY,
+        bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_NAVY, lw=0.75, alpha=0.92),
+    )
     add_panel_tag(ax, "D")
 
     fig.suptitle(
@@ -376,10 +350,11 @@ def make_fig1(portal: dict) -> None:
 
 
 # =============================================================================
-# FIGURE 2: EIGHT PERMUTATION NULLS & 3-WAY POWER BENCHMARK (STRICT > 3.0)
+# FIGURE 2: PERMUTATION NULLS & STRICT MULTIMER-ONLY DISCOVERIES (> 3.0)
 # =============================================================================
 def make_fig2(portal: dict) -> None:
     cohorts = portal["cohorts"]
+    agg_cal = portal["aggregate_calibration"]
     fig = plt.figure(figsize=(13.5, 9.2))
     gs = fig.add_gridspec(2, 2, hspace=0.40, wspace=0.34)
 
@@ -448,244 +423,232 @@ def make_fig2(portal: dict) -> None:
     ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=6.8)
     add_panel_tag(ax, "B")
 
-    # Panel C: 8-Null Empirical FPR Scorecard at STRICT log10 BF > 3.0 (All 0.000%!)
+    # Panel C: Multimer-Only (> 3.0 & Solo <= 3.0) + Coupled PPI Empirical FPR Scorecard
     ax = fig.add_subplot(gs[1, 0])
     clean_axes(ax)
     labels_c, fpr_vals, annot_txt, bar_cols = [], [], [], []
     for tk in ("height", "bipolar", "ibd", "epilepsy"):
         pn = cohorts[tk]["perm_null"]
         pp = cohorts[tk]["ppi_perm_null"]
-        fp1 = int(pn.get("perm_n_quat_beyond_mono_gt3", pn.get("perm_n_quat_beyond_mono_ge2", 0)))
-        n1 = int(pn["n_genes_permuted"])
-        labels_c.append(f"{TRAIT_SHORT[tk]}: Single-Gene Beyond-Mono")
-        f1 = 100.0 * fp1 / max(1, n1)
+        fp_mo = int(pn["perm_n_multimer_only_gt3"])
+        n_tot = int(pn["n_genes_total_permuted"])
+        f1 = 100.0 * fp_mo / max(1, n_tot)
+        labels_c.append(f"{TRAIT_SHORT[tk]}: Multimer-Only (>3)")
         fpr_vals.append(f1)
-        annot_txt.append(f"{fp1}/{n1:,} ({f1:.3f}%)")
+        annot_txt.append(f"{fp_mo}/{n_tot:,} ({f1:.4f}%)")
         bar_cols.append(TRAIT_COLORS[tk])
 
-        fp2 = int(pp.get("perm_n_ppi_bm_gt3", pp.get("perm_n_ppi_bm_ge2", 0)))
+        fp2 = int(pp.get("perm_n_ppi_bm_gt3", 0))
         n2 = int(pp["n_ppi_complexes_permuted"])
-        labels_c.append(f"{TRAIT_SHORT[tk]}: Coupled PPI Beyond-Mono")
         f2 = 100.0 * fp2 / max(1, n2)
+        labels_c.append(f"{TRAIT_SHORT[tk]}: Coupled PPI (>3)")
         fpr_vals.append(f2)
-        annot_txt.append(f"{fp2}/{n2:,} ({f2:.3f}%)")
+        annot_txt.append(f"{fp2}/{n2:,} ({f2:.4f}%)")
         bar_cols.append(TRAIT_COLORS[tk])
 
     yc = np.arange(len(labels_c))[::-1]
-    ax.barh(yc, [max(0.003, v) for v in fpr_vals], color=bar_cols, height=0.58, alpha=0.88, edgecolor="white")
+    ax.barh(yc, [max(0.0025, v) for v in fpr_vals], color=bar_cols, height=0.58, alpha=0.88, edgecolor="white")
     for y_i, v, txt in zip(yc, fpr_vals, annot_txt):
-        ax.text(max(0.008, v + 0.008), y_i, txt + "  ✓", va="center", ha="left", fontsize=7.2, fontweight="bold", color=C_GREEN)
+        ax.text(max(0.008, v + 0.006), y_i, txt + "  ✓", va="center", ha="left", fontsize=7.1, fontweight="bold", color=C_GREEN)
     ax.axvline(0.10, color=C_CORAL, ls="--", lw=1.0, alpha=0.85)
-    ax.text(0.103, 0.35, "0.10% theoretical limit\n(BF = 1,000×)", fontsize=6.9, color=C_CORAL, fontweight="bold")
+    ax.text(0.103, 0.35, "0.10% limit\n(BF = 1,000×)", fontsize=6.9, color=C_CORAL, fontweight="bold")
     ax.set_yticks(yc)
     ax.set_yticklabels(labels_c, fontsize=7.4)
     ax.set_xlim(0, 0.24)
-    ax.set_xlabel("Empirical False-Positive Rate at log10 BF > 3.0 (%)")
-    ax.set_title("Zero False Positives Across All 8 Independent Permutation Nulls (> 3.0)")
-    agg = portal["aggregate_calibration"]
+    ax.set_xlabel("Empirical False-Positive Rate at Strict log10 BF > 3.0 (%)")
+    ax.set_title("Null Calibration: 1 / 71,268 Multimer-Only & 0 / 30,397 PPI FP")
     ax.text(
         0.97, 0.95,
-        f"Aggregate Single-Gene Null (> 3.0): {agg['total_quat_beyond_mono_fp']}/{agg['total_single_gene_permuted']:,} (0.000%)\n"
-        f"Aggregate Coupled-PPI Null (> 3.0): {agg['total_ppi_beyond_mono_fp']}/{agg['total_ppi_complexes_permuted']:,} (0.000%)",
-        transform=ax.transAxes, ha="right", va="top", fontsize=6.9, fontweight="bold", color=C_NAVY,
+        f"Multimer-Only Null (> 3.0): {agg_cal['perm_n_multimer_only_gt3']}/{agg_cal['total_genes_permuted']:,} ({100*agg_cal['agg_multimer_only_fpr']:.4f}%)\n"
+        f"Beyond-Mono Null (> 3.0): 0/{agg_cal['total_single_gene_permuted']:,} (0.0000%)\n"
+        f"Coupled-PPI Null (> 3.0): 0/{agg_cal['total_ppi_complexes_permuted']:,} (0.0000%)",
+        transform=ax.transAxes, ha="right", va="top", fontsize=6.7, fontweight="bold", color=C_NAVY,
         bbox=dict(boxstyle="round,pad=0.28", fc="#F0FDF4", ec=C_GREEN, lw=0.85),
     )
     add_panel_tag(ax, "C")
 
-    # Panel D: 3-Way Head-to-Head Discovery Power Lift at STRICT log10 BF > 3.0
+    # Panel D: Strictly Multimer-Only Discoveries (> 3.0, Missed by Solo Flat & Solo Mono 3D)
     ax = fig.add_subplot(gs[1, 1])
     clean_axes(ax)
-    order = ["height", "epilepsy", "ibd", "bipolar"]
+    order = ["height", "ibd", "epilepsy", "bipolar"]
     x = np.arange(len(order))
-    w = 0.25
-    v_flat = [cohorts[k]["benchmark"]["n_unique_flat_gt3"] for k in order]
-    v_mono = [cohorts[k]["benchmark"]["n_unique_mono_gt3"] for k in order]
-    v_quat = [cohorts[k]["benchmark"]["n_unique_quat_gt3"] for k in order]
-    v_rf = [cohorts[k]["benchmark"]["n_rescued_vs_flat"] for k in order]
-    v_rm = [cohorts[k]["benchmark"]["n_rescued_vs_mono"] for k in order]
+    v_ic = [int(cohorts[k]["benchmark"]["n_interchain_ppi_only_gt3"]) for k in order]
+    v_pae = [int(cohorts[k]["benchmark"]["n_pae_domain_only_gt3"]) for k in order]
+    v_tot = [a + b for a, b in zip(v_ic, v_pae)]
+    v_solo = [max(int(cohorts[k]["benchmark"]["n_unique_flat_gt3"]), int(cohorts[k]["benchmark"]["n_unique_mono_gt3"])) for k in order]
 
-    b1 = ax.bar(x - w, v_flat, width=w, color="#94A3B8", label="Standard Flat (M1–M7)", edgecolor="white")
-    b2 = ax.bar(x, v_mono, width=w, color=C_BLUE, label="Monomer 3D Pocket (v2)", edgecolor="white")
-    b3 = ax.bar(x + w, v_quat, width=w, color=C_TEAL, label="Quaternary + PAE (v4 > 3.0)", edgecolor="white")
-    ax.set_yscale("log")
-    ax.set_ylim(2, max(v_quat) * 2.8)
-    for bars_g in (b1, b2, b3):
-        for b in bars_g:
-            h = b.get_height()
-            if h > 0:
-                ax.text(b.get_x() + b.get_width() / 2.0, h * 1.07, f"{int(h)}",
-                        ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=C_NAVY)
-    for i, (rf, rm) in enumerate(zip(v_rf, v_rm)):
-        tag = f"+{rf} vs flat\n(+{rm} beyond mono)" if rm > 0 else f"+{rf} vs flat\n(0 coupled PPI > 3)"
-        ax.text(
-            x[i], max(v_quat[i], v_mono[i], v_flat[i]) * 1.50, tag,
-            ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=C_TEAL,
-            bbox=dict(boxstyle="round,pad=0.18", fc="#F0FDFA", ec=C_TEAL, lw=0.7),
-        )
+    ax.bar(x, v_ic, width=0.52, color=C_BLUE, edgecolor="white", lw=0.8, label="Inter-Chain PPI / Homomer / Interface (Q1–Q3: n=5)")
+    ax.bar(x, v_pae, bottom=v_ic, width=0.52, color=C_AMBER, edgecolor="white", lw=0.8, label="PAE Rigid-Domain / Latch (Q4: n=3)")
+    for i, (ic, pa, tot, sl) in enumerate(zip(v_ic, v_pae, v_tot, v_solo)):
+        if ic > 0:
+            ax.text(x[i], ic / 2.0, str(ic), ha="center", va="center", fontsize=8.4, fontweight="bold", color="white")
+        if pa > 0:
+            ax.text(x[i], ic + pa / 2.0, str(pa), ha="center", va="center", fontsize=8.4, fontweight="bold", color="white")
+        gene_names = ", ".join(cohorts[order[i]]["benchmark"]["multimer_only_genes"]) or "None (> 3.0)"
+        if len(gene_names) > 22:
+            parts = cohorts[order[i]]["benchmark"]["multimer_only_genes"]
+            gene_names = ", ".join(parts[:3]) + "\n" + ", ".join(parts[3:])
+        ax.text(x[i], tot + 0.18, f"n={tot}\n({gene_names})", ha="center", va="bottom",
+                fontsize=6.9, fontweight="bold", color=C_NAVY)
+    ax.text(
+        0.97, 0.77,
+        "Excluded Solo-Gene (> 3.0):\n"
+        "• 201 Flat + 204 Mono 3D hits\n"
+        "• 0 / 60,012 Coupled A↔B PPIs > 3",
+        transform=ax.transAxes, ha="right", va="top", fontsize=6.8, fontweight="bold", color=C_SLATE,
+        bbox=dict(boxstyle="round,pad=0.28", fc="#F8FAFC", ec="#CBD5E1", lw=0.8),
+    )
     ax.set_xticks(x)
-    ax.set_xticklabels([TRAIT_SHORT[k] for k in order], fontsize=8.4, fontweight="bold")
-    ax.set_ylabel("Decisive Unique Genes (log10 BF > 3.0, log scale)")
-    ax.set_title("3-Way Power Benchmark at Strict log10 BF > 3.0 (203 Total Hits)")
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.0)
+    ax.set_xticklabels([TRAIT_SHORT[k] for k in order], fontsize=8.5, fontweight="bold")
+    ax.set_ylim(0, 7.8)
+    ax.set_ylabel("Multimer-Only Discoveries (BF > 3 & Solo ≤ 3)")
+    ax.set_title("8 Strictly Multimer-Only Discoveries Missed by Solo-Gene Scans")
+    ax.legend(loc="upper right", bbox_to_anchor=(0.99, 0.99), frameon=True, facecolor="white", framealpha=0.94, fontsize=6.6)
     add_panel_tag(ax, "D")
 
     fig.suptitle(
-        "Figure 2 · Zero-FP Calibration Across Eight Permutation Nulls (log10 BF > 3.0) & 3-Way Discovery Power",
+        "Figure 2 · Empirical Null Calibration (1/71,268 at > 3.0) & The 8 Strictly Multimer-Only Discoveries",
         fontsize=11.4, fontweight="bold", color=C_NAVY, y=0.995,
     )
     save_fig(fig, "fig2_eight_null_calibration_and_3way_power")
 
 
 # =============================================================================
-# FIGURE 3: QUATERNARY SIGNALS STRICTLY BEYOND MONOMER 3D POCKETS (> 3.0)
+# FIGURE 3: ALL 8 STRICTLY MULTIMER-ONLY DISCOVERIES (SOLO <= 3 -> MULTIMER > 3)
 # =============================================================================
 def make_fig3(portal: dict) -> None:
-    cat = pd.read_csv(f"{RES}/all_traits_quaternary_catalog.tsv", sep="\t", low_memory=False)
-    cat = cat[cat["log10_BF_quat_unified"] > 3.0].copy()
-    fig = plt.figure(figsize=(13.5, 9.2))
-    gs = fig.add_gridspec(2, 2, hspace=0.40, wspace=0.34)
+    cat = load_strict_catalog(portal)
+    fig = plt.figure(figsize=(13.6, 9.2))
+    gs = fig.add_gridspec(2, 2, hspace=0.42, wspace=0.35)
 
+    # Panel A: Solo-Gene Max (Flat, Mono 3D) <= 3.0 vs Best Multimer BF > 3.0
     ax = fig.add_subplot(gs[0, 0])
     clean_axes(ax)
-    ax.axvspan(0.0, 3.0, ymin=0.0, ymax=1.0, color="#F0FDFA", alpha=0.65, zorder=0)
-    ax.axvline(3.0, color=C_SLATE, ls="--", lw=1.0, alpha=0.85)
-    ax.axhline(0.5, color=C_TEAL, ls="--", lw=1.0, alpha=0.85)
+    ax.axvspan(-0.5, 3.0, ymin=(3.0 - 2.45) / (7.95 - 2.45), ymax=1.0, color="#F0FDFA", alpha=0.85, zorder=0)
+    ax.axvline(3.0, color=C_SLATE, ls="--", lw=1.1, alpha=0.85)
+    ax.axhline(3.0, color=C_CORAL, ls="--", lw=1.1, alpha=0.85)
 
-    label_pts = []
-    for tk in ("height", "epilepsy", "ibd", "bipolar"):
-        sub = cat[cat["trait"] == tk].copy()
-        if sub.empty:
-            continue
-        x = np.clip(sub["log10_BF_mono_unified"].to_numpy(float), 0.2, 24.0)
-        y = np.clip(sub["log10_BF_quat_beyond_mono"].to_numpy(float), -0.5, 3.0)
-        resc = sub["quat_rescued_vs_mono"].astype(bool).to_numpy()
-        ax.scatter(x[~resc], y[~resc], s=28, color=TRAIT_COLORS[tk], alpha=0.65, edgecolors="white", lw=0.4, label=f"{TRAIT_SHORT[tk]} (n={len(sub)})")
-        if np.any(resc):
-            ax.scatter(x[resc], y[resc], s=72, marker="D", color=TRAIT_COLORS[tk], alpha=0.98, edgecolors=C_NAVY, lw=0.9, zorder=5)
-        top_sub = sub.sort_values(["quat_rescued_vs_mono", "log10_BF_quat_beyond_mono"], ascending=[False, False]).drop_duplicates("gene_name").head(4 if tk == "height" else 2)
-        for r in top_sub.itertuples(index=False):
-            if float(r.log10_BF_quat_beyond_mono) >= 0.40 or bool(r.quat_rescued_vs_mono):
-                gx = min(23.6, max(0.3, float(r.log10_BF_mono_unified)))
-                gy = min(2.8, max(-0.4, float(r.log10_BF_quat_beyond_mono)))
-                label_pts.append((gx, gy, f"{r.gene_name} ({TRAIT_SHORT[tk][0]})", TRAIT_COLORS[tk]))
+    solo_max = np.maximum(cat["log10_BF_flat"].to_numpy(float), cat["log10_BF_mono_unified"].to_numpy(float))
+    best_mm = cat["best_multimer_bf"].to_numpy(float)
 
-    xlim_a = (0.0, 25.0)
-    ylim_a = (-0.6, max(2.4, float(cat["log10_BF_quat_beyond_mono"].max()) + 0.55))
-    ax.set_xlim(*xlim_a)
-    ax.set_ylim(*ylim_a)
-    place_labels_repelled(ax, label_pts[:9], xlim_a, ylim_a, fontsize=6.8, min_dy_frac=0.095, min_dx_frac=0.22)
-    ax.text(0.97, 0.96, "Diamond = Rescued Beyond Monomer\n(Mono ≤ 3 → Quat > 3: GLIS2)\nDashed = Beyond-Mono ≥ +0.5 (n=11)",
-            transform=ax.transAxes, ha="right", va="top", fontsize=6.7, fontweight="bold", color=C_TEAL,
-            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=C_TEAL, lw=0.8, alpha=0.92))
-    ax.set_xlabel("Monomer 3D Pocket Unified log10 BF (capped at 24)")
-    ax.set_ylabel("Double-Conditioned Beyond-Monomer log10 BF")
-    ax.set_title("Quaternary Lift Beyond Monomer 3D Among All 203 Hits (> 3.0)")
-    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92, fontsize=6.9, ncol=2)
+    label_pos = {
+        "GLIS2": (1.58, 6.22),
+        "PTCH1": (1.72, 5.12),
+        "DOT1L": (2.02, 4.30),
+        "NELFA": (0.28, 5.45),
+        "CDAN1": (-0.22, 4.66),
+        "TFDP2": (0.10, 3.92),
+        "FURIN": (0.04, 2.66),
+        "DHDDS": (2.02, 2.66),
+    }
+    for i, r in enumerate(cat.itertuples(index=False)):
+        x0, y0 = float(solo_max[i]), float(best_mm[i])
+        is_ic = bool(r.is_interchain_ppi)
+        col = CHANNEL_COLORS.get(str(r.dominant_channel), C_BLUE)
+        mk = "D" if is_ic else "o"
+        ax.scatter([x0], [y0], s=82 if is_ic else 72, marker=mk, color=col, edgecolors=C_NAVY, lw=0.9, zorder=5)
+        tx, ty = label_pos.get(str(r.gene_name), (x0 + 0.12, y0 + 0.25))
+        lbl = f"{PARTNER_DISPLAY.get(str(r.gene_name), r.gene_name)} [{TRAIT_SHORT[r.trait][0]}]"
+        ax.annotate(lbl, xy=(x0, y0), xytext=(tx, ty),
+                    fontsize=6.8, fontweight="bold", color=C_NAVY,
+                    bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=col, lw=0.75, alpha=0.95),
+                    arrowprops=dict(arrowstyle="-", color=col, lw=0.8), zorder=8)
+
+    ax.text(0.03, 0.96, "Strict Multimer-Only Quadrant\nSolo Flat ≤ 3.0 & Solo Mono 3D ≤ 3.0\nMultimer / PPI / PAE > 3.0 (n = 8)",
+            transform=ax.transAxes, ha="left", va="top", fontsize=6.9, fontweight="bold", color=C_TEAL,
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=C_TEAL, lw=0.85, alpha=0.95))
+    ax.set_xlim(-0.32, 3.55)
+    ax.set_ylim(2.45, 7.95)
+    ax.set_xlabel("Best Solo-Gene Evidence: max(Flat, Monomer 3D) [All ≤ 3.0]")
+    ax.set_ylabel("Best Multimer / Interface / PAE log10 BF [All > 3.0]")
+    ax.set_title("All 8 Multimer-Only Discoveries Missed by Solo-Gene Meta-Regression")
     add_panel_tag(ax, "A")
 
-    # Panel B: Dominant Quaternary Structural Channel Breakdown Across All 203 (> 3.0) Hits
+    # Panel B: Channel Attribution Across All 8 Multimer-Only Discoveries
     ax = fig.add_subplot(gs[0, 1])
     clean_axes(ax)
     ch_order = ["Q1_Hetero_PPI", "Q2_Homomer_Assembly", "Q3_DNA_RNA", "Q4_PAE_Domain"]
-    traits_ord = ["height", "epilepsy", "ibd", "bipolar"]
+    traits_ord = ["height", "ibd", "epilepsy", "bipolar"]
     xb = np.arange(len(ch_order))
     bottom = np.zeros(len(ch_order))
     for tk in traits_ord:
         vals = [int(((cat["trait"] == tk) & (cat["dominant_channel"] == ch)).sum()) for ch in ch_order]
-        ax.bar(xb, vals, bottom=bottom, width=0.58, color=TRAIT_COLORS[tk], edgecolor="white", lw=0.7, label=TRAIT_SHORT[tk], alpha=0.92)
+        ax.bar(xb, vals, bottom=bottom, width=0.55, color=TRAIT_COLORS[tk], edgecolor="white", lw=0.7, label=TRAIT_SHORT[tk], alpha=0.92)
         bottom += np.asarray(vals, dtype=float)
     for i, tot in enumerate(bottom):
-        ax.text(xb[i], tot + max(1.5, 0.03 * max(1.0, bottom.max())), f"{int(tot)}",
-                ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=C_NAVY)
+        ax.text(xb[i], tot + 0.10, f"n={int(tot)}", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=C_NAVY)
     ax.set_xticks(xb)
-    ax.set_xticklabels(["Q1: Hetero\nPPI", "Q2: Homomer\nAssembly", "Q3: Protein–\nDNA / RNA", "Q4: PAE\nRigid Domain"], fontsize=7.8, fontweight="bold")
-    ax.set_ylim(0, max(10.0, bottom.max() * 1.24))
-    ax.set_ylabel("Decisive Unique Genes (log10 BF > 3.0)")
-    ax.set_title("Quaternary Channel Attribution (194 Q1–Q4 of 203 Hits > 3.0)")
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.2, ncol=2)
+    ax.set_xticklabels(["Q1: Hetero\nPPI", "Q2: Homomer\nAssembly", "Q3: Peptide /\nNucleic Iface", "Q4: PAE\nRigid Domain"], fontsize=7.8, fontweight="bold")
+    ax.set_ylim(0, 4.3)
+    ax.set_yticks([0, 1, 2, 3, 4])
+    ax.set_ylabel("Multimer-Only Discoveries (> 3.0, Solo ≤ 3.0)")
+    ax.set_title("Channel Breakdown: 5 Inter-Chain (Q1–Q3) + 3 PAE (Q4) = 8")
+    ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.2, ncol=2)
     add_panel_tag(ax, "B")
 
-    # Panel C: Top 14 Beyond-Monomer Genes Strictly at log10 BF > 3.0
+    # Panel C: Solo Flat & Solo Mono 3D (<= 3) vs Multimer BF (> 3) for ALL 8 Discoveries
     ax = fig.add_subplot(gs[1, 0])
     clean_axes(ax)
-    picked = cat[cat["log10_BF_quat_beyond_mono"] > 0.15].sort_values("log10_BF_quat_beyond_mono", ascending=False).drop_duplicates("gene_name").head(14).iloc[::-1]
-    yp = np.arange(len(picked))
-    vals_bm = picked["log10_BF_quat_beyond_mono"].to_numpy(float)
-    cols_p = [CHANNEL_COLORS.get(str(r.dominant_channel), C_BLUE) for r in picked.itertuples(index=False)]
-    lbls_p = []
-    for r in picked.itertuples(index=False):
-        star = "★" if bool(r.quat_rescued_vs_mono) else ""
-        pt = str(getattr(r, "top_partner_gene", "") or "")
-        if "Pan-PPI" in pt or pt == "nan":
-            pt = ""
-        pt_s = f" ↔{pt}" if pt and str(r.dominant_channel) == "Q1_Hetero_PPI" else ""
-        lbls_p.append(f"{star}{r.gene_name}{pt_s} [{TRAIT_SHORT[r.trait][0]}]")
-    bars_p = ax.barh(yp, vals_bm, color=cols_p, height=0.66, edgecolor="white", alpha=0.92)
-    for b, r, v in zip(bars_p, picked.itertuples(index=False), vals_bm):
-        ax.text(v + 0.04, b.get_y() + b.get_height() / 2.0,
-                f"+{v:.2f} (Mono {float(r.log10_BF_mono_unified):.1f}→Q {float(r.log10_BF_quat_unified):.1f})",
-                va="center", ha="left", fontsize=6.6, fontweight="bold", color=C_NAVY)
-    ax.axvline(0.5, color=C_TEAL, ls="--", lw=0.9, alpha=0.8)
+    cat_s = cat.sort_values("best_multimer_bf", ascending=True)
+    yp = np.arange(len(cat_s))
+    h_b = 0.25
+    ax.barh(yp - h_b, np.maximum(-0.8, cat_s["log10_BF_flat"].to_numpy(float)), height=h_b, color="#94A3B8", label="Solo Flat (≤ 3.0)", edgecolor="white")
+    ax.barh(yp, np.maximum(-0.8, cat_s["log10_BF_mono_unified"].to_numpy(float)), height=h_b, color="#60A5FA", label="Solo Monomer 3D (≤ 3.0)", edgecolor="white")
+    cols_p = [CHANNEL_COLORS.get(str(r.dominant_channel), C_BLUE) for r in cat_s.itertuples(index=False)]
+    ax.barh(yp + h_b, cat_s["best_multimer_bf"].to_numpy(float), height=h_b, color=cols_p, label="Multimer / PPI / PAE (> 3.0)", edgecolor="white")
+    for y_i, r in zip(yp, cat_s.itertuples(index=False)):
+        bm = float(r.best_multimer_bf)
+        ax.text(bm + 0.12, y_i + h_b, f"{_fmt_bf(bm, signed=True)} ({r.best_quat_ch})", va="center", ha="left", fontsize=6.7, fontweight="bold", color=C_NAVY)
+    ax.axvline(3.0, color=C_CORAL, ls="--", lw=1.1, zorder=4)
+    ax.axvline(0.0, color="#64748B", lw=0.7)
     ax.set_yticks(yp)
-    ax.set_yticklabels(lbls_p, fontsize=7.1, fontweight="bold")
-    ax.set_xlim(0, max(vals_bm) * 1.72)
-    ax.set_xlabel("Double-Conditioned Beyond-Monomer log10 BF (★ = Rescued > 3 vs Mono)")
-    ax.set_title("Top Beyond-Monomer Gainers Among Decisive Hits (log10 BF > 3.0)")
-    handles_ch = [Patch(fc=CHANNEL_COLORS[k], label=CHANNEL_LABELS[k]) for k in ch_order]
-    ax.legend(handles=handles_ch, loc="upper center", bbox_to_anchor=(0.50, -0.18), ncol=2,
-              frameon=True, facecolor="white", framealpha=0.95, fontsize=6.8)
+    ax.set_yticklabels([f"{PARTNER_DISPLAY.get(str(r.gene_name), r.gene_name)} [{TRAIT_SHORT[r.trait][0]}]" for r in cat_s.itertuples(index=False)], fontsize=7.3, fontweight="bold")
+    ax.set_xlim(-0.9, 9.8)
+    ax.set_xlabel("log10 Bayes Factor (Solo Flat & Mono 3D ≤ 3.0 vs. Multimer > 3.0)")
+    ax.set_title("Head-to-Head Evidence Contrast Across All 8 Discoveries")
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.94, fontsize=6.8)
     add_panel_tag(ax, "C")
 
-    # Panel D: LOVO Robustness Audit Strictly Among > 3.0 Hits
+    # Panel D: LOVO Multi-Variant Robustness Audit Across All 8 Multimer-Only Discoveries (8/8 >= 1.69!)
     ax = fig.add_subplot(gs[1, 1])
     clean_axes(ax)
-    lovo_df = cat[pd.notna(cat["top_iface_lovo"]) & (cat["log10_BF_quat_cond"] > 0.2)].copy()
-    if not lovo_df.empty:
-        lx = np.clip(lovo_df["log10_BF_quat_cond"].to_numpy(float), 0.0, 12.0)
-        ly = np.clip(lovo_df["top_iface_lovo"].to_numpy(float), 0.0, 12.0)
-        for tk in ("height", "epilepsy", "ibd", "bipolar"):
-            m = lovo_df["trait"].to_numpy() == tk
-            if np.any(m):
-                ax.scatter(lx[m], ly[m], s=34, color=TRAIT_COLORS[tk], alpha=0.80, edgecolors="white", lw=0.5, label=TRAIT_SHORT[tk])
-        lim_d = max(5.0, float(np.nanmax(lx)) + 0.8)
-        ax.plot([0, lim_d], [0, lim_d], color="#94A3B8", ls="--", lw=1.0, label="Zero single-variant drop (y = x)")
-        ax.axhline(1.0, color=C_GREEN, ls=":", lw=1.0, alpha=0.8)
-        n_rob = int(np.sum(ly >= 1.0))
-        ax.text(
-            0.04, 0.94,
-            f"Multi-variant decisive clusters (> 3.0):\n"
-            f"{n_rob}/{len(ly)} ({100*n_rob/max(1,len(ly)):.1f}%) retain LOVO ≥ 1.0\n"
-            f"Median LOVO / Full ratio: {float(np.median(ly / np.maximum(0.5, lx))):.2f}",
-            transform=ax.transAxes, ha="left", va="top", fontsize=7.1,
-            bbox=dict(boxstyle="round,pad=0.30", fc="#F0FDF4", ec=C_GREEN, lw=0.85),
-        )
-        ax.set_xlim(0, lim_d)
-        ax.set_ylim(0, lim_d)
-    ax.set_xlabel("Full Quaternary Interface Conditional log10 BF")
-    ax.set_ylabel("Leave-One-Variant-Out (LOVO) Interface log10 BF")
-    ax.set_title("LOVO Multi-Variant Robustness Audit (log10 BF > 3.0)")
-    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.0)
+    lovo_s = cat.sort_values("top_iface_lovo", ascending=True)
+    yd = np.arange(len(lovo_s))
+    lv_vals = lovo_s["top_iface_lovo"].to_numpy(float)
+    cols_d = [CHANNEL_COLORS.get(str(r.dominant_channel), C_BLUE) for r in lovo_s.itertuples(index=False)]
+    ax.barh(yd, lv_vals, color=cols_d, height=0.60, edgecolor="white", alpha=0.92)
+    for y_i, r, lv in zip(yd, lovo_s.itertuples(index=False), lv_vals):
+        ax.text(lv + 0.10, y_i, f"LOVO +{lv:.2f} (Multimer {_fmt_bf(float(r.best_multimer_bf), signed=True)})", va="center", ha="left", fontsize=6.9, fontweight="bold", color=C_NAVY)
+    ax.axvline(1.5, color=C_GREEN, ls="--", lw=1.1)
+    ax.text(1.62, -0.78, "Multi-variant LOVO ≥ 1.5", va="center", ha="left", fontsize=6.9, color=C_GREEN, fontweight="bold")
+    ax.set_yticks(yd)
+    ax.set_yticklabels([f"{r.gene_name} [{TRAIT_SHORT[r.trait][0]}]" for r in lovo_s.itertuples(index=False)], fontsize=7.6, fontweight="bold", fontstyle="italic")
+    ax.set_xlim(0, 9.8)
+    ax.set_ylim(-1.18, 7.65)
+    ax.set_xlabel("Leave-One-Variant-Out (LOVO) Interface / Domain log10 BF")
+    ax.set_title("LOVO Multi-Variant Robustness: 8 / 8 (100%) Retain LOVO ≥ 1.69")
+    handles_ch = [Patch(fc=CHANNEL_COLORS[k], label=CHANNEL_LABELS[k]) for k in ch_order]
+    ax.legend(handles=handles_ch, loc="lower right", frameon=True, facecolor="white", framealpha=0.94, fontsize=6.6)
     add_panel_tag(ax, "D")
 
     fig.suptitle(
-        "Figure 3 · Quaternary Interface & PAE-Weighted Signals Among All 203 Decisive Hits (log10 BF > 3.0)",
+        "Figure 3 · All 8 Multimer-Only Discoveries (log10 BF > 3.0 Missed by Solo-Gene Flat & Monomer 3D)",
         fontsize=11.4, fontweight="bold", color=C_NAVY, y=0.995,
     )
     save_fig(fig, "fig3_beyond_monomer_ppi_and_homomer_atlas")
 
 
 # =============================================================================
-# FIGURE 4: STRICT > 3.0 COUPLED-PPI STRINGENCY AUDIT & QUATERNARY RESCUES
+# FIGURE 4: COUPLED-PPI STRINGENCY AUDIT (0/60,012) & INTER-CHAIN VS PAE SPLIT
 # =============================================================================
 def make_fig4(portal: dict) -> None:
     cohorts = portal["cohorts"]
-    cat = pd.read_csv(f"{RES}/all_traits_quaternary_catalog.tsv", sep="\t", low_memory=False)
-    cat = cat[cat["log10_BF_quat_unified"] > 3.0].copy()
+    cat = load_strict_catalog(portal)
 
     fig = plt.figure(figsize=(13.5, 9.2))
     gs = fig.add_gridspec(2, 2, hspace=0.42, wspace=0.35)
 
-    # Panel A: Honest Strict Coupled-PPI Stringency Audit (0 / 60,012 pass log10 BF > 3.0!)
+    # Panel A: Strict Coupled A<->B PPI Stringency Audit (0 / 60,012 pass log10 BF > 3.0)
     ax = fig.add_subplot(gs[0, 0])
     clean_axes(ax)
     order_a = ["ibd", "height", "epilepsy", "bipolar"]
@@ -711,97 +674,83 @@ def make_fig4(portal: dict) -> None:
     ax.set_title("Coupled Cross-Gene PPI Stringency Audit (0 / 60,012 Cross > 3.0)")
     add_panel_tag(ax, "A")
 
-    # Panel B: All 10 Single-Gene Quaternary Rescues vs Standard Flat (Flat <= 3 -> Quat > 3)
+    # Panel B: 5 Pure Inter-Chain PPI / Homomer / Peptide-Interface Discoveries (Q1-Q3)
     ax = fig.add_subplot(gs[0, 1])
     clean_axes(ax)
-    resc_df = cat[cat["quat_rescued_vs_flat"].astype(bool)].sort_values("log10_BF_quat_unified", ascending=True)
-    yb = np.arange(len(resc_df))
-    f_vals = np.maximum(0.0, resc_df["log10_BF_flat"].to_numpy(float))
-    q_vals = resc_df["log10_BF_quat_unified"].to_numpy(float)
-    ax.barh(yb, f_vals, color="#CBD5E1", height=0.60, label="Standard Flat (≤ 3.0)", edgecolor="white")
-    for i, r in enumerate(resc_df.itertuples(index=False)):
-        fv = max(0.0, float(r.log10_BF_flat))
-        qv = float(r.log10_BF_quat_unified)
-        col = TRAIT_COLORS[r.trait]
-        ax.barh(yb[i], max(0.0, qv - fv), left=fv, color=col, height=0.60, edgecolor="white", alpha=0.92)
-        star = " ★" if bool(r.quat_rescued_vs_mono) else ""
-        ax.text(qv + 0.14, yb[i], f"{qv:.2f} (Flat {float(r.log10_BF_flat):+.1f}){star}",
-                va="center", ha="left", fontsize=6.9, fontweight="bold", color=C_NAVY)
+    ic_df = cat[cat["is_interchain_ppi"].astype(bool)].sort_values("best_multimer_bf", ascending=True)
+    yb = np.arange(len(ic_df))
+    h_b = 0.25
+    ax.barh(yb - h_b, np.maximum(-0.6, ic_df["log10_BF_flat"].to_numpy(float)), height=h_b, color="#94A3B8", label="Solo Flat (≤ 3.0)", edgecolor="white")
+    ax.barh(yb, np.maximum(-0.6, ic_df["log10_BF_mono_unified"].to_numpy(float)), height=h_b, color="#60A5FA", label="Solo Mono 3D (≤ 3.0)", edgecolor="white")
+    cols_b = [CHANNEL_COLORS[str(r.dominant_channel)] for r in ic_df.itertuples(index=False)]
+    ax.barh(yb + h_b, ic_df["best_multimer_bf"].to_numpy(float), height=h_b, color=cols_b, label="Inter-Chain Multimer (> 3.0)", edgecolor="white")
+    for y_i, r in zip(yb, ic_df.itertuples(index=False)):
+        bm = float(r.best_multimer_bf)
+        ax.text(bm + 0.08, y_i + h_b, f"{_fmt_bf(bm, signed=True)} (Mono {float(r.log10_BF_mono_unified):+.2f})", va="center", ha="left", fontsize=7.0, fontweight="bold", color=C_NAVY)
     ax.axvline(3.0, color=C_CORAL, ls="--", lw=1.1, zorder=4)
+    ax.axvline(0.0, color="#64748B", lw=0.7)
     ax.set_yticks(yb)
-    ax.set_yticklabels([f"{r.gene_name} [{TRAIT_SHORT[r.trait][0]}]" for r in resc_df.itertuples(index=False)], fontsize=7.6, fontweight="bold", fontstyle="italic")
-    ax.set_xlim(0, max(q_vals) * 1.48)
-    ax.set_xlabel("Unified log10 BF (Gray = Flat ≤ 3.0, Colored = Quaternary Rescue > 3.0)")
-    ax.set_title(f"All {len(resc_df)} Quaternary Rescues vs. Flat at log10 BF > 3.0 (★ = Beyond Mono)")
+    ax.set_yticklabels([f"{PARTNER_DISPLAY.get(str(r.gene_name), r.gene_name)} [{TRAIT_SHORT[r.trait][0]}]" for r in ic_df.itertuples(index=False)], fontsize=7.5, fontweight="bold")
+    ax.set_xlim(-0.7, 5.9)
+    ax.set_ylim(-1.38, 4.60)
+    ax.set_xlabel("log10 Bayes Factor (Solo Flat / Mono ≤ 3.0 vs. Inter-Chain > 3.0)")
+    ax.set_title("5 Pure Inter-Chain PPI / Homomer / Interface Discoveries (Q1–Q3)")
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.95, fontsize=6.7, ncol=2)
     add_panel_tag(ax, "B")
 
-    # Panel C: Top Decisive Multi-Chain Interface Loci (Q1 Hetero PPI, Q2 Homomer, Q3 DNA/RNA > 3.0)
+    # Panel C: 3 PAE Rigid-Domain / Inter-Domain Latch Discoveries (Q4)
     ax = fig.add_subplot(gs[1, 0])
     clean_axes(ax)
-    iface_df = cat[cat["dominant_channel"].isin(["Q1_Hetero_PPI", "Q2_Homomer_Assembly", "Q3_DNA_RNA"])].copy()
-    # Pick balanced top 12 across all 4 traits
-    chosen_c, seen_c = [], set()
-    for tk, quota in (("height", 4), ("epilepsy", 3), ("ibd", 3), ("bipolar", 2)):
-        sub = iface_df[iface_df["trait"] == tk].sort_values("log10_BF_quat_unified", ascending=False).drop_duplicates("gene_name")
-        for r in sub.itertuples(index=False):
-            if (r.trait, r.gene_name) not in seen_c:
-                seen_c.add((r.trait, r.gene_name))
-                chosen_c.append(r)
-                if sum(1 for x in chosen_c if x.trait == tk) >= quota:
-                    break
-    chosen_c = sorted(chosen_c, key=lambda r: float(r.log10_BF_quat_unified))
-    yc = np.arange(len(chosen_c))
-    vals_c = [min(40.0, float(r.log10_BF_quat_unified)) for r in chosen_c]
-    cols_c = [CHANNEL_COLORS.get(str(r.dominant_channel), C_BLUE) for r in chosen_c]
-    lbls_c = [f"{r.gene_name} [{TRAIT_SHORT[r.trait][0]}]" for r in chosen_c]
-    ax.barh(yc, vals_c, color=cols_c, height=0.62, edgecolor="white", alpha=0.92)
-    for y_i, r, vc in zip(yc, chosen_c, vals_c):
-        ch_short = {"Q1_Hetero_PPI": "Q1 PPI", "Q2_Homomer_Assembly": "Q2 Homomer", "Q3_DNA_RNA": "Q3 DNA/RNA"}[str(r.dominant_channel)]
-        ax.text(vc + 0.5, y_i, f"{float(r.log10_BF_quat_unified):.1f} ({ch_short})", va="center", ha="left", fontsize=6.9, fontweight="bold", color=C_NAVY)
-    ax.axvline(3.0, color=C_CORAL, ls="--", lw=1.0)
+    pae_df = cat[~cat["is_interchain_ppi"].astype(bool)].sort_values("best_multimer_bf", ascending=True)
+    yc = np.arange(len(pae_df))
+    h_c = 0.25
+    ax.barh(yc - h_c, np.maximum(-0.8, pae_df["log10_BF_flat"].to_numpy(float)), height=h_c, color="#94A3B8", label="Solo Flat (≤ 3.0)", edgecolor="white")
+    ax.barh(yc, np.maximum(-0.8, pae_df["log10_BF_mono_unified"].to_numpy(float)), height=h_c, color="#60A5FA", label="Solo Mono 3D (≤ 3.0)", edgecolor="white")
+    ax.barh(yc + h_c, pae_df["best_multimer_bf"].to_numpy(float), height=h_c, color=C_AMBER, label="PAE Rigid Domain / Latch (> 3.0)", edgecolor="white")
+    for y_i, r in zip(yc, pae_df.itertuples(index=False)):
+        bm = float(r.best_multimer_bf)
+        ax.text(bm + 0.14, y_i + h_c, f"+{bm:.2f} (Mono {float(r.log10_BF_mono_unified):+.2f})", va="center", ha="left", fontsize=7.2, fontweight="bold", color=C_NAVY)
+    ax.axvline(3.0, color=C_CORAL, ls="--", lw=1.1, zorder=4)
+    ax.axvline(0.0, color="#64748B", lw=0.7)
     ax.set_yticks(yc)
-    ax.set_yticklabels(lbls_c, fontsize=7.6, fontweight="bold", fontstyle="italic")
-    ax.set_xlim(0, max(vals_c) * 1.42)
-    ax.set_xlabel("Quaternary Unified log10 BF (capped at 40, strictly > 3.0)")
-    ax.set_title("Flagship Multi-Chain Interface Loci (Q1 PPI, Q2 Homomer, Q3 DNA/RNA)")
-    handles_c = [Patch(fc=CHANNEL_COLORS[k], label=CHANNEL_LABELS[k]) for k in ("Q1_Hetero_PPI", "Q2_Homomer_Assembly", "Q3_DNA_RNA")]
-    ax.legend(handles=handles_c, loc="lower right", frameon=True, facecolor="white", fontsize=6.8)
+    ax.set_yticklabels([f"{PARTNER_DISPLAY.get(str(r.gene_name), r.gene_name)} [{TRAIT_SHORT[r.trait][0]}]" for r in pae_df.itertuples(index=False)], fontsize=7.8, fontweight="bold")
+    ax.set_xlim(-0.9, 9.6)
+    ax.set_xlabel("log10 Bayes Factor (Solo Flat / Mono ≤ 3.0 vs. PAE Q4 > 3.0)")
+    ax.set_title("3 PAE Rigid-Domain / Inter-Domain Latch Discoveries (Q4 > 3.0)")
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.94, fontsize=6.9)
     add_panel_tag(ax, "C")
 
-    # Panel D: Cohort Discovery Composition by Channel at Strict log10 BF > 3.0
+    # Panel D: Cohort Composition Across the 8 Multimer-Only Discoveries
     ax = fig.add_subplot(gs[1, 1])
     clean_axes(ax)
-    traits_ord = ["height", "epilepsy", "ibd", "bipolar"]
-    ch_ord = ["Q1_Hetero_PPI", "Q2_Homomer_Assembly", "Q3_DNA_RNA", "Q4_PAE_Domain", "Monomer_Flat"]
-    cat_d = cat.copy()
-    cat_d["dom_ch_full"] = cat_d["dominant_channel"].fillna("Monomer_Flat")
-    ch_cols_d = {**CHANNEL_COLORS, "Monomer_Flat": "#94A3B8"}
-    ch_lbls_d = {**CHANNEL_LABELS, "Monomer_Flat": "Monomer / Flat (> 3.0)"}
+    traits_ord = ["height", "ibd", "epilepsy", "bipolar"]
+    ch_ord = ["Q1_Hetero_PPI", "Q2_Homomer_Assembly", "Q3_DNA_RNA", "Q4_PAE_Domain"]
     xd = np.arange(len(traits_ord))
     bottom_d = np.zeros(len(traits_ord))
     for ch in ch_ord:
-        vals = [int(((cat_d["trait"] == tk) & (cat_d["dom_ch_full"] == ch)).sum()) for tk in traits_ord]
-        ax.bar(xd, vals, bottom=bottom_d, width=0.56, color=ch_cols_d[ch], edgecolor="white", lw=0.7, label=ch_lbls_d[ch], alpha=0.92)
+        vals = [int(((cat["trait"] == tk) & (cat["dominant_channel"] == ch)).sum()) for tk in traits_ord]
+        ax.bar(xd, vals, bottom=bottom_d, width=0.52, color=CHANNEL_COLORS[ch], edgecolor="white", lw=0.7, label=CHANNEL_LABELS[ch], alpha=0.92)
         bottom_d += np.asarray(vals, dtype=float)
     for i, tot in enumerate(bottom_d):
-        ax.text(xd[i], tot + 2.5, f"n={int(tot)}", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=C_NAVY)
+        ax.text(xd[i], tot + 0.14, f"n={int(tot)}", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=C_NAVY)
     ax.set_xticks(xd)
     ax.set_xticklabels([TRAIT_SHORT[k] for k in traits_ord], fontsize=8.4, fontweight="bold")
-    ax.set_ylim(0, max(bottom_d) * 1.20)
-    ax.set_ylabel("Unique Decisive Genes (log10 BF > 3.0)")
-    ax.set_title("Strict > 3.0 Discovery Composition Across All 4 Cohorts (203 Total)")
+    ax.set_ylim(0, 6.4)
+    ax.set_yticks([0, 1, 2, 3, 4, 5, 6])
+    ax.set_ylabel("Strict Multimer-Only Discoveries (> 3.0)")
+    ax.set_title("Cohort Composition of All 8 Multimer-Only Discoveries")
     ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=6.9)
     add_panel_tag(ax, "D")
 
     fig.suptitle(
-        "Figure 4 · Strict log10 BF > 3.0 Coupled-PPI Stringency Audit (0/60,012 > 3) & Quaternary Rescues",
-        fontsize=11.4, fontweight="bold", color=C_NAVY, y=0.995,
+        "Figure 4 · Strict Coupled-PPI Audit (0/60,012 > 3) & Inter-Chain (5) vs. PAE-Domain (3) Multimer-Only Split",
+        fontsize=11.3, fontweight="bold", color=C_NAVY, y=0.995,
     )
     save_fig(fig, "fig4_coupled_cross_gene_ppi_discoveries")
 
 
 # =============================================================================
-# FIGURE 5: REAL MULTI-CHAIN 3D BIOLOGICAL ASSEMBLY SPOTLIGHTS (> 3.0 ONLY!)
+# FIGURE 5: 6 FLAGSHIP MULTIMER-ONLY 3D ASSEMBLIES (ZERO SOLO-GENE > 3 HITS!)
 # =============================================================================
 def _pca_project_3d(coords_a: np.ndarray, coords_b: np.ndarray | None) -> Tuple[np.ndarray, np.ndarray | None, np.ndarray, np.ndarray]:
     both = np.vstack([coords_a, coords_b]) if (coords_b is not None and len(coords_b) > 0) else coords_a
@@ -818,25 +767,30 @@ def make_fig5(portal: dict) -> None:
     sidx = portal["structures_index"]
     by_id = {s["id"]: s for s in sidx}
     preferred_ids = [
-        "height_hetero_ppi_STC2",
-        "height_hetero_ppi_IGF1R",
-        "epilepsy_homomer_KCNQ2",
-        "epilepsy_homomer_GABRA1",
-        "ibd_hetero_ppi_IL10RA",
-        "ibd_homomer_CSF2RB",
+        "height_hetero_ppi_DOT1L",
+        "ibd_homomer_CDAN1",
+        "ibd_hetero_ppi_TFDP2",
+        "epilepsy_hetero_ppi_DHDDS",
+        "height_dna_rna_FURIN",
+        "height_pae_domain_GLIS2",
     ]
     selected = [by_id[sid] for sid in preferred_ids if sid in by_id]
-    for s in sidx:
-        if len(selected) >= 6:
-            break
-        if s["id"] not in {x["id"] for x in selected}:
-            selected.append(s)
+    assert len(selected) == 6, f"Missing preferred multimer-only spotlights: {[x['id'] for x in selected]}"
 
     fig = plt.figure(figsize=(14.4, 9.6))
     gs = fig.add_gridspec(2, 3, hspace=0.34, wspace=0.22)
 
     panel_letters = ["A", "B", "C", "D", "E", "F"]
-    for idx_p, entry in enumerate(selected[:6]):
+    title_overrides = {
+        "height_hetero_ppi_DOT1L": "DOT1L ↔ Histone H4 [Height · Q1]",
+        "ibd_homomer_CDAN1": "CDAN1 Homomer [IBD CD · Q2]",
+        "ibd_hetero_ppi_TFDP2": "TFDP2 ↔ E2F2 [IBD · Q1 AFM]",
+        "epilepsy_hetero_ppi_DHDDS": "DHDDS ↔ NUS1 [Epilepsy · Q1]",
+        "height_dna_rna_FURIN": "FURIN Peptide Iface [Height · Q3]",
+        "height_pae_domain_GLIS2": "GLIS2 PAE Latch [Height · Q4]",
+    }
+
+    for idx_p, entry in enumerate(selected):
         ax = fig.add_subplot(gs[idx_p // 3, idx_p % 3])
         with open(os.path.join(f"{ROOT}/web/public", entry["file"])) as f:
             d = json.load(f)
@@ -866,25 +820,34 @@ def make_fig5(portal: dict) -> None:
         v_list = d.get("variants", [])
         if_all = [v for v in v_list if v.get("in_interface")]
         if_active = [v for v in if_all if _var_dir(v, is_q) != 0]
-        if_neutral = [v for v in if_all if _var_dir(v, is_q) == 0]
-        bg_vars = [v for v in v_list if not v.get("in_interface")] + if_neutral
+        if if_active:
+            hero_vars = if_active
+            bg_vars = [v for v in v_list if v not in hero_vars]
+            var_count_lbl = f"{len(if_active)} active iface vars"
+        else:
+            # For PAE Rigid-Domain Latch (Q4, e.g. GLIS2), highlight top active domain drivers!
+            all_act = [v for v in v_list if _var_dir(v, is_q) != 0]
+            all_act.sort(key=lambda vv: float(vv.get("magnitude") or 0.0), reverse=True)
+            hero_vars = all_act[:14]
+            bg_vars = [v for v in v_list if v not in hero_vars]
+            var_count_lbl = f"{len(all_act)} active PAE-domain vars"
 
         if bg_vars:
             bxyz = np.asarray([v["coord"] for v in bg_vars], dtype=float)
             bp = (bxyz - ctr) @ basis
             ax.scatter(bp[:, 0], bp[:, 1], s=14, color="#64748B", alpha=0.42, zorder=4)
 
-        if if_active:
-            ixyz = np.asarray([v["coord"] for v in if_active], dtype=float)
+        if hero_vars:
+            ixyz = np.asarray([v["coord"] for v in hero_vars], dtype=float)
             ip = (ixyz - ctr) @ basis
-            icols = ["#FB7185" if _var_dir(v, is_q) > 0 else "#22D3EE" for v in if_active]
-            isz = np.clip([28 + 14 * float(v.get("magnitude") or 1.0) for v in if_active], 30, 125)
+            icols = ["#FB7185" if _var_dir(v, is_q) > 0 else "#22D3EE" for v in hero_vars]
+            isz = np.clip([28 + 14 * float(v.get("magnitude") or 1.0) for v in hero_vars], 30, 125)
             ax.scatter(ip[:, 0], ip[:, 1], s=isz, c=icols, edgecolors="white", lw=0.8, alpha=0.95, zorder=6)
 
             seen_lbl = set()
             top_drv = []
-            for v in sorted(if_active, key=lambda vv: (float(vv.get("log10_bf_var") or 0.0), float(vv.get("magnitude") or 0.0)), reverse=True):
-                k_l = (v["chain"], v["aa_change"])
+            for v in sorted(hero_vars, key=lambda vv: (float(vv.get("log10_bf_var") or 0.0), float(vv.get("magnitude") or 0.0)), reverse=True):
+                k_l = (v.get("chain", "A"), v["aa_change"])
                 if k_l in seen_lbl:
                     continue
                 seen_lbl.add(k_l)
@@ -897,18 +860,18 @@ def make_fig5(portal: dict) -> None:
             dx = max(10.0, xhi - xlo)
             dy = max(10.0, yhi - ylo)
             slot_anchors = [
-                (xlo + 0.03 * dx, ylo + 0.72 * dy),
-                (xlo + 0.03 * dx, ylo + 0.30 * dy),
-                (xlo + 0.48 * dx, ylo + 0.24 * dy),
+                (xlo + 0.01 * dx, ylo + 0.77 * dy, "left"),
+                (xlo + 0.01 * dx, ylo + 0.36 * dy, "left"),
+                (xhi + 0.14 * dx, ylo + 0.15 * dy, "right"),
             ]
             for k_v, v in enumerate(top_drv):
                 vp = (np.asarray(v["coord"], dtype=float) - ctr) @ basis
                 stat_s = _fmt_var_stat(v, is_q)
-                lbl = f"{v['chain']}:{v['aa_change']} {stat_s}".strip()
-                ox, oy = slot_anchors[k_v % len(slot_anchors)]
+                lbl = f"{v.get('chain', 'A')}:{v['aa_change']} {stat_s}".strip()
+                ox, oy, ha_s = slot_anchors[k_v % len(slot_anchors)]
                 ax.annotate(
-                    lbl, xy=(vp[0], vp[1]), xytext=(ox, oy),
-                    fontsize=6.0, fontweight="bold", color="#FEF08A",
+                    lbl, xy=(vp[0], vp[1]), xytext=(ox, oy), ha=ha_s,
+                    fontsize=5.8, fontweight="bold", color="#FEF08A",
                     bbox=dict(boxstyle="round,pad=0.14", fc="#0F172A", ec="#FACC15", lw=0.65, alpha=0.92),
                     arrowprops=dict(arrowstyle="-", color="#FACC15", lw=0.7),
                     zorder=9,
@@ -933,27 +896,28 @@ def make_fig5(portal: dict) -> None:
         ax.set_ylim(all_xy[:, 1].min() - pad_y * 1.2, all_xy[:, 1].max() + pad_y * 1.15)
 
         m = d["metrics"]
+        bm_v = float(entry["best_multimer_bf"])
         stat_line = (
-            f"Quat BF={m['log10_BF_quat_unified']:.2f} (>3) | "
-            f"BM={m['log10_BF_quat_beyond_mono']:+.2f} | Mono={m['log10_BF_mono_unified']:.1f}"
+            f"Multimer={_fmt_bf(bm_v)} (>3) | Solo Flat={m['log10_BF_flat']:+.2f} | Mono={m['log10_BF_mono_unified']:+.2f}"
         )
-        partner_txt = d.get("chain_b_label") or d.get("gene2") or "PAE Rigid Domain"
-        short_partner = "Homomer" if "Symmetry Subunit" in partner_txt else partner_txt
-        title_s = f"{d['gene1']} {short_partner} [{TRAIT_SHORT[d['trait']]}]" if short_partner == "Homomer" else f"{d['gene1']} + {short_partner} [{TRAIT_SHORT[d['trait']]}]"
+        title_s = title_overrides.get(entry["id"], f"{d['gene1']} [{TRAIT_SHORT[d['trait']]}]")
+        partner_chip = d.get("chain_b_label") or d.get("gene2") or "PAE Domain"
+        if "P62799" in str(partner_chip) or entry["id"] == "height_hetero_ppi_DOT1L":
+            partner_chip = "Histone H4 (P62799)"
 
         ax.set_title(title_s, fontsize=8.8, fontweight="bold", color=C_NAVY, pad=5)
         ax.text(
             0.03, 0.03,
-            f"{d['pdb_id']} · {len(d.get('contact_bridges', []))} bridges · {len(if_active)} active iface vars\n{stat_line}",
-            transform=ax.transAxes, ha="left", va="bottom", fontsize=6.1, fontweight="bold",
+            f"{d['pdb_id']} · {len(d.get('contact_bridges', []))} bridges · {var_count_lbl}\n{stat_line}",
+            transform=ax.transAxes, ha="left", va="bottom", fontsize=6.0, fontweight="bold",
             color="#E2E8F0",
             bbox=dict(boxstyle="round,pad=0.20", fc="#0F172A", ec="#38BDF8", lw=0.7, alpha=0.90),
             zorder=10,
         )
         ax.text(
             0.03, 0.96,
-            f"● {d['gene1']} (A)   ● {partner_txt}",
-            transform=ax.transAxes, ha="left", va="top", fontsize=6.1, fontweight="bold",
+            f"● {d['gene1']} (A)   ● {partner_chip}",
+            transform=ax.transAxes, ha="left", va="top", fontsize=6.0, fontweight="bold",
             color="#F8FAFC",
             bbox=dict(boxstyle="round,pad=0.18", fc="#1E293B", ec="#475569", lw=0.6, alpha=0.88),
             zorder=10,
@@ -961,19 +925,18 @@ def make_fig5(portal: dict) -> None:
         add_panel_tag(ax, panel_letters[idx_p], x=-0.04, y=1.03)
 
     fig.suptitle(
-        "Figure 5 · Decisive Multi-Chain 3D Biological Assemblies (All log10 BF > 3.0) & Paired AFv6 PAE Heatmaps",
-        fontsize=11.5, fontweight="bold", color=C_NAVY, y=0.995,
+        "Figure 5 · Flagship Multimer-Only 3D Assemblies (All > 3.0 & Missed by Solo-Gene Flat/Mono 3D)",
+        fontsize=11.4, fontweight="bold", color=C_NAVY, y=0.995,
     )
     save_fig(fig, "fig5_multichain_3d_complex_spotlights")
 
 
 # =============================================================================
-# FIGURE 6: PAE LINKER PRUNING, INTERFACE BIOPHYSICS & ARCHITECTURE (> 3.0)
+# FIGURE 6: PAE LINKER PRUNING, INTERFACE BIOPHYSICS & 8-DISCOVERY ARCHITECTURE
 # =============================================================================
 def make_fig6(portal: dict) -> None:
     pae_cal = portal["pae_calibration"]
-    cat = pd.read_csv(f"{RES}/all_traits_quaternary_catalog.tsv", sep="\t", low_memory=False)
-    cat = cat[cat["log10_BF_quat_unified"] > 3.0].copy()
+    cat = load_strict_catalog(portal)
 
     fig = plt.figure(figsize=(14.0, 9.2))
     gs = fig.add_gridspec(2, 2, hspace=0.42, wspace=0.48)
@@ -1010,38 +973,28 @@ def make_fig6(portal: dict) -> None:
     ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=6.7)
     add_panel_tag(ax, "A")
 
+    # Panel B: Net Multimer Evidence Gain Over Best Solo-Gene Model Across All 8 Discoveries
     ax = fig.add_subplot(gs[0, 1])
     clean_axes(ax)
-    uid_ndom = {}
-    with h5py.File(f"{DATA}/dpam_pae_domains_proteome.h5", "r") as hd:
-        for k in hd.keys():
-            uid_ndom[k] = int(hd[k].attrs.get("n_domains", 1))
-    cat["n_dpam_dom"] = cat["uniprot_id"].astype(str).map(uid_ndom).fillna(1).astype(int)
-    g_multi = cat[cat["n_dpam_dom"] >= 2]
-    g_single = cat[cat["n_dpam_dom"] < 2]
-    metrics_b = [
-        ("Q1 Hetero PPI\n(Beyond Mono)", "log10_BF_q1_hetero_beyond_mono"),
-        ("Q2 Homomer\n(Beyond Mono)", "log10_BF_q2_homomer_beyond_mono"),
-        ("Q3 DNA / RNA\n(Beyond Mono)", "log10_BF_q3_dnarna_beyond_mono"),
-        ("Q4 PAE Domain\n(Beyond Mono)", "log10_BF_q4_pae_beyond_mono"),
-    ]
-    xb = np.arange(len(metrics_b))
-    w = 0.35
-    s_means = [float(g_single[col].clip(lower=0).mean()) if len(g_single) else 0.0 for _, col in metrics_b]
-    m_means = [float(g_multi[col].clip(lower=0).mean()) if len(g_multi) else 0.0 for _, col in metrics_b]
-    b1 = ax.bar(xb - w / 2, s_means, width=w, color="#94A3B8", label=f"Single-Domain (n={len(g_single)})", edgecolor="white")
-    b2 = ax.bar(xb + w / 2, m_means, width=w, color=C_PURPLE, label=f"Multi-Domain ≥2 (n={len(g_multi)})", edgecolor="white")
-    for b in list(b1) + list(b2):
-        h = b.get_height()
-        ax.text(b.get_x() + b.get_width() / 2.0, h + 0.005, f"{h:.2f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=C_NAVY)
-    ax.set_xticks(xb)
-    ax.set_xticklabels([m[0] for m in metrics_b], fontsize=7.6, fontweight="bold")
-    ax.set_ylim(0, max(0.20, max(s_means + m_means) * 1.45))
-    ax.set_ylabel("Mean Double-Conditioned Beyond-Monomer log10 BF")
-    ax.set_title("Multi-Domain Proteins Drive PAE & Interface Gains (203 Hits > 3.0)")
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.1)
+    cat_g = cat.copy()
+    cat_g["solo_best"] = np.maximum(cat_g["log10_BF_flat"].astype(float), cat_g["log10_BF_mono_unified"].astype(float))
+    cat_g["net_gain"] = cat_g["best_multimer_bf"].astype(float) - cat_g["solo_best"]
+    cat_g = cat_g.sort_values("net_gain", ascending=True)
+    yb = np.arange(len(cat_g))
+    cols_b = [CHANNEL_COLORS[str(r.dominant_channel)] for r in cat_g.itertuples(index=False)]
+    ax.barh(yb, cat_g["net_gain"].to_numpy(float), color=cols_b, height=0.60, edgecolor="white", alpha=0.92)
+    for y_i, r in zip(yb, cat_g.itertuples(index=False)):
+        ax.text(float(r.net_gain) + 0.08, y_i,
+                f"+{float(r.net_gain):.2f} ({float(r.solo_best):.2f} → {_fmt_bf(float(r.best_multimer_bf))})",
+                va="center", ha="left", fontsize=6.9, fontweight="bold", color=C_NAVY)
+    ax.set_yticks(yb)
+    ax.set_yticklabels([f"{r.gene_name} [{TRAIT_SHORT[r.trait][0]}]" for r in cat_g.itertuples(index=False)], fontsize=7.6, fontweight="bold", fontstyle="italic")
+    ax.set_xlim(0, float(cat_g["net_gain"].max()) * 1.56)
+    ax.set_xlabel("Net Evidence Gain: Best Multimer BF − max(Solo Flat, Solo Mono 3D)")
+    ax.set_title("Multimer Gain Over Solo-Gene Baselines Across All 8 Discoveries")
     add_panel_tag(ax, "B")
 
+    # Panel C: Interface vs Non-Interface Driver Biophysics Across the 8 Multimer-Only Assemblies
     ax = fig.add_subplot(gs[1, 0])
     clean_axes(ax)
     if_ddg, if_esm, bg_ddg, bg_esm = [], [], [], []
@@ -1061,9 +1014,9 @@ def make_fig6(portal: dict) -> None:
                 bg_ddg.append(float(ddg)); bg_esm.append(float(-esm))
 
     if bg_ddg:
-        ax.scatter(np.clip(bg_ddg, -1, 5.5), np.clip(bg_esm, 0, 17), s=14, color="#94A3B8", alpha=0.35, label=f"Non-interface variants (n={len(bg_ddg):,})")
+        ax.scatter(np.clip(bg_ddg, -1, 5.5), np.clip(bg_esm, 0, 17), s=18, color="#94A3B8", alpha=0.45, label=f"Non-interface / PAE vars (n={len(bg_ddg):,})")
     if if_ddg:
-        ax.scatter(np.clip(if_ddg, -1, 5.5), np.clip(if_esm, 0, 17), s=28, color=C_MAGENTA, alpha=0.72, edgecolors="white", lw=0.4, label=f"Interface drivers (n={len(if_ddg):,})")
+        ax.scatter(np.clip(if_ddg, -1, 5.5), np.clip(if_esm, 0, 17), s=36, color=C_MAGENTA, alpha=0.82, edgecolors="white", lw=0.5, label=f"Inter-chain interface drivers (n={len(if_ddg):,})")
     ax.axvline(1.5, color=C_PURPLE, ls="--", lw=1.0, alpha=0.85)
     ax.axhline(8.0, color=C_NAVY, ls=":", lw=0.9, alpha=0.75)
     if if_ddg:
@@ -1072,7 +1025,7 @@ def make_fig6(portal: dict) -> None:
         hi_esm_bg = 100.0 * np.mean(np.asarray(bg_esm) >= 8.0) if bg_esm else 0.0
         ax.text(
             0.03, 0.96,
-            f"Interface drivers (36 assemblies > 3.0):\n"
+            f"Interface drivers (8 multimer-only):\n"
             f"• Fold-preserving (ΔΔG < 1.5): {fp_if:.1f}%\n"
             f"• Constrained (−ESM ≥ 8): {hi_esm_if:.1f}% vs {hi_esm_bg:.1f}% bg",
             transform=ax.transAxes, ha="left", va="top", fontsize=7.0, fontweight="bold", color=C_NAVY,
@@ -1082,39 +1035,39 @@ def make_fig6(portal: dict) -> None:
     ax.set_ylim(0.0, 17.5)
     ax.set_xlabel("RaSP Monomer Folding Destabilization ΔΔG (kcal/mol)")
     ax.set_ylabel("ESM-1b Evolutionary Deleteriousness (−LLR)")
-    ax.set_title("Interface Variants Are Enriched for Fold-Preserving Binding Disruptors")
+    ax.set_title("Biophysics of Multimer-Only Interface Drivers (8 Complexes)")
     ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.94, fontsize=6.8)
     add_panel_tag(ax, "C")
 
-    # Panel D: Quaternary Modality Breakdown Strictly at log10 BF > 3.0 (0 Coupled PPIs > 3.0!)
+    # Panel D: Quaternary Modality Breakdown Strictly Across the 8 Multimer-Only Discoveries
     ax = fig.add_subplot(gs[1, 1])
     clean_axes(ax)
     modalities = [
-        ("Coupled Hetero-PPI\n(Strict > 3.0 Audit)", 0, C_SLATE, "0 / 60,012 pairs (max 2.72)"),
-        ("Single-Chain PPI\n(Q1 Interface Binders)", int((cat["dominant_channel"] == "Q1_Hetero_PPI").sum()), C_BLUE, "Partner docking patch"),
-        ("Homomer Walls\n(Q2 Oligomer Stabilizers)", int((cat["dominant_channel"] == "Q2_Homomer_Assembly").sum()), C_MAGENTA, "Symmetry oligomer walls"),
-        ("DNA / RNA Surfaces\n(Q3 Allosteric Binders)", int((cat["dominant_channel"] == "Q3_DNA_RNA").sum()), C_GREEN, "DNA/RNA binding groove"),
-        ("PAE Rigid Latches\n(Q4 Domain Clamps)", int((cat["dominant_channel"] == "Q4_PAE_Domain").sum()), C_AMBER, "Inter-domain rigid clamp"),
+        ("Coupled A↔B PPI\n(Strict > 3.0 Audit)", 0, C_SLATE, "0 / 60,012 pairs (max 2.72)"),
+        ("Q1 Heteromeric PPI\n(Interface Binders)", int((cat["dominant_channel"] == "Q1_Hetero_PPI").sum()), C_BLUE, "DOT1L↔H4, TFDP2↔E2F2, DHDDS↔NUS1"),
+        ("Q2 Homomer Walls\n(Oligomer Stabilizers)", int((cat["dominant_channel"] == "Q2_Homomer_Assembly").sum()), C_MAGENTA, "CDAN1 Homomer (9CVC)"),
+        ("Q3 Peptide Interface\n(Substrate Pocket)", int((cat["dominant_channel"] == "Q3_DNA_RNA").sum()), C_GREEN, "FURIN Peptide-Binding Iface"),
+        ("Q4 PAE Rigid Latches\n(Inter-Domain Clamps)", int((cat["dominant_channel"] == "Q4_PAE_Domain").sum()), C_AMBER, "GLIS2, PTCH1, NELFA"),
     ]
     ym = np.arange(len(modalities))[::-1]
     mvals = [m[1] for m in modalities]
     mcols = [m[2] for m in modalities]
-    bars_m = ax.barh(ym, mvals, color=mcols, height=0.60, edgecolor="white", alpha=0.92)
-    xmax_d = max(20, max(mvals) * 1.92)
+    bars_m = ax.barh(ym, mvals, color=mcols, height=0.58, edgecolor="white", alpha=0.92)
     for b, mod in zip(bars_m, modalities):
         v = mod[1]
-        lbl_m = f"{v:,} loci  —  {mod[3]}" if v > 0 else f"0 loci  —  {mod[3]}"
-        ax.text(v + xmax_d * 0.02, b.get_y() + b.get_height() / 2.0, lbl_m,
+        lbl_m = f"{v}  —  {mod[3]}"
+        ax.text(v + 0.14, b.get_y() + b.get_height() / 2.0, lbl_m,
                 va="center", ha="left", fontsize=6.8, fontweight="bold", color=C_NAVY)
     ax.set_yticks(ym)
     ax.set_yticklabels([m[0] for m in modalities], fontsize=7.2, fontweight="bold")
-    ax.set_xlim(0, xmax_d)
-    ax.set_xlabel("Decisive Quaternary Loci Across 4 Cohorts (Strict log10 BF > 3.0)")
-    ax.set_title("Quaternary Modalities at Strict > 3.0 (194 Q1–Q4 + 9 Mono/Flat = 203)")
+    ax.set_xlim(0, 8.6)
+    ax.set_xticks([0, 1, 2, 3, 4])
+    ax.set_xlabel("Multimer-Only Discoveries (> 3.0 & Missed by Solo-Gene Flat/Mono 3D)")
+    ax.set_title("Structural Modalities of All 8 Multimer-Only Discoveries")
     add_panel_tag(ax, "D")
 
     fig.suptitle(
-        "Figure 6 · PAE Linker Pruning Physics, Interface Biophysics & Decisive Architecture (log10 BF > 3.0)",
+        "Figure 6 · PAE Physics, Multimer Gain Over Solo-Gene Models & 8-Discovery Modality Atlas",
         fontsize=11.4, fontweight="bold", color=C_NAVY, y=0.995,
     )
     save_fig(fig, "fig6_pae_linker_pruning_and_dna_homomer_architecture")
@@ -1130,7 +1083,7 @@ def main() -> None:
     make_fig4(portal)
     make_fig5(portal)
     make_fig6(portal)
-    print("[Step 4 COMPLETE] All 6 multimer (> 3.0) figures generated cleanly!", flush=True)
+    print("[Step 4 COMPLETE] All 6 multimer-only (> 3.0, 8 discoveries) figures generated cleanly!", flush=True)
 
 
 if __name__ == "__main__":

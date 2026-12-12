@@ -101,18 +101,20 @@ def search_quaternary_interface_discoveries(
     trait: Optional[str] = None,
     gene: Optional[str] = None,
     channel: Optional[str] = None,
-    min_beyond_mono_bf: float = 0.0,
+    interchain_only: bool = False,
+    min_beyond_mono_bf: float = -99.0,
     rescued_vs_mono_only: bool = False,
     limit: int = 25,
 ) -> Dict[str, Any]:
-    """Search single-gene quaternary PPI, Homomer, DNA/RNA, and PAE-weighted 3D discoveries across all 4 exome cohorts.
+    """Search the 8 multimer/PPI-only discoveries (best_multimer_bf > 3.0 & solo Flat <= 3.0 & solo Mono 3D <= 3.0) across all 4 exome cohorts.
 
     Args:
         trait: Optional filter ('height', 'bipolar', 'ibd', 'epilepsy').
-        gene: Optional gene symbol substring filter (e.g. 'FGFR3', 'GRIN1', 'RUNX2', 'NOD2', 'PTPN11').
+        gene: Optional gene symbol substring filter (e.g. 'DOT1L', 'CDAN1', 'TFDP2', 'DHDDS', 'FURIN', 'GLIS2', 'PTCH1', 'NELFA').
         channel: Optional channel filter ('Q1_Hetero_PPI', 'Q2_Homomer_Assembly', 'Q3_DNA_RNA', 'Q4_PAE_Domain').
-        min_beyond_mono_bf: Minimum double-conditioned log10 BF strictly beyond monomer 3D pockets.
-        rescued_vs_mono_only: If true, keep only genes newly rescued vs monomer 3D spatial baseline.
+        interchain_only: If true, return only the 5 inter-chain PPI/Homomer/Interface (Q1-Q3) discoveries.
+        min_beyond_mono_bf: Minimum double-conditioned log10 BF beyond monomer 3D pockets (default -99).
+        rescued_vs_mono_only: If true, keep only genes rescued vs monomer 3D baseline (all 8 qualify).
         limit: Maximum rows to return (default 25).
     """
     p = _portal()
@@ -128,6 +130,8 @@ def search_quaternary_interface_discoveries(
                 continue
             if cq and cq not in str(r.get("dominant_channel", "")).lower():
                 continue
+            if interchain_only and not bool(r.get("is_interchain_ppi")):
+                continue
             bm = float(r.get("log10_BF_quat_beyond_mono") or 0.0)
             if bm < float(min_beyond_mono_bf):
                 continue
@@ -136,8 +140,8 @@ def search_quaternary_interface_discoveries(
             item = dict(r)
             item["trait"] = tk
             rows.append(item)
-    rows.sort(key=lambda x: (float(x.get("log10_BF_quat_beyond_mono") or -99), float(x.get("log10_BF_quat_unified") or -99)), reverse=True)
-    return {"total_matching": len(rows), "items": rows[: max(1, min(int(limit), 100))]}
+    rows.sort(key=lambda x: (bool(x.get("is_interchain_ppi")), float(x.get("best_multimer_bf") or -99)), reverse=True)
+    return {"bf_threshold": 3.0, "total_matching": len(rows), "items": rows[: max(1, min(int(limit), 100))]}
 
 
 def search_coupled_ppi_complexes(
@@ -491,10 +495,14 @@ def _run_self_test() -> Dict[str, Any]:
     assert cal["atlas"]["n_proteins_any_interface"] >= 7000
     assert cal["atlas"]["n_total_bidirectional_ppi_pairs"] >= 9000
     c3d = list_available_3d_complexes()
-    assert c3d["count"] >= 20
+    assert c3d["count"] == 8, f"Expected 8 multimer-only complexes, got {c3d['count']}"
     sample_id = c3d["complexes"][0]["id"]
     insp = inspect_3d_multimer_complex(sample_id)
     assert insp["found"] is True
+    q_all = search_quaternary_interface_discoveries()
+    assert q_all["total_matching"] == 8
+    q_ic = search_quaternary_interface_discoveries(interchain_only=True)
+    assert q_ic["total_matching"] == 5
     demo = compute_pae_weighted_distance_demo(10.0, 22.0, 6.28, 4.0, 6.56, 4.0)
     assert demo["D_PAE_A"] > 24.0
     assert demo["coupled_ppi_schur_demo"]["synergistic_rescue"] is True
@@ -504,6 +512,8 @@ def _run_self_test() -> Dict[str, Any]:
         "checks": {
             "proteins_with_interfaces": cal["atlas"]["n_proteins_any_interface"],
             "bidirectional_ppi_pairs": cal["atlas"]["n_total_bidirectional_ppi_pairs"],
+            "multimer_only_discoveries_gt3": q_all["total_matching"],
+            "interchain_ppi_discoveries_gt3": q_ic["total_matching"],
             "complexes_3d": c3d["count"],
             "sample_complex": sample_id,
             "pae_demo_D_PAE_A": demo["D_PAE_A"],

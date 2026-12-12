@@ -4,7 +4,7 @@
 [![Paper2Agent MCP](https://img.shields.io/badge/Paper2Agent_MCP-7_Tools_Verified-7c3aed?style=flat-square)](https://marivascruz.github.io/#paper2agent)
 
 > **Rivas Lab · Department of Biomedical Data Science, Stanford University**  
-> **Live Portal, 36 Interactive Multi-Chain 3D Complexes (`log10 BF > 3`) & 3Blue1Brown Video:** https://marivascruz.github.io/multimer-interface-metaregression/
+> **Live Portal, 8 Multimer/PPI-Only 3D Assemblies (`log10 BF > 3`, Missed by Solo-Gene Scans) & 3Blue1Brown Video:** https://marivascruz.github.io/multimer-interface-metaregression/
 
 ## Overview
 
@@ -18,16 +18,25 @@ This repository implements **Quaternary & PAE-Weighted 3D Spatial Bayesian Meta-
 
 - **Human Quaternary & PAE Atlas:** **8,072** interface-resolved human proteins (**6,702** heteromeric PPI, **3,456** homomers, **614** DNA, **697** RNA, **728** peptide), **9,793** bidirectional heteromeric PPI pairs (**8,293** experimental PDB + **1,500** novel AlphaFold-Multimer complexes with zero experimental PDB structure), **45,873** DPAM/ECOD rigid domains across **19,328** proteins (**9,715** multi-domain), and **899** exact full $L \times L$ AlphaFold v6 PAE matrices.
 - **Empirical PAE Calibration (837 Real Full-PAE Proteins, 1,047,008 Close Pairs $\le 15\,\text{\AA}$):** 4.0× median PAE separation between intra-domain (`4.0 Å`) and cross-domain (`16.0 Å`) pairs; **86.11%** of docked cross-domain contacts are rigidly coupled ($\mathrm{PAE} \le 6\,\text{\AA}$) vs **5.72%** uncoupled phantom linkers ($\mathrm{PAE} > 15\,\text{\AA}$, mean `24.4 Å`), attenuated $>20\times$ by $D^{\mathrm{PAE}}_{r,s} = \sqrt{d_{r,s}^2 + \overline{\mathrm{PAE}}_{r,s}^2}$.
-- **Strict Eight-Null Calibration at $\log_{10}\mathrm{BF} > 3$:**
-  - Single-gene double-conditioned beyond-monomer permutation nulls (4 cohorts): **`0 / 65,303` (`FPR = 0.0000%`)** — `0/17,440` Height, `0/16,529` Bipolar, `0/15,665` IBD, `0/15,669` Epilepsy.
-  - Cross-gene coupled PPI interactome permutation nulls (4 cohorts): **`0 / 30,397` (`FPR = 0.0000%`)** — `0/9,402` Height, `0/7,895` Bipolar, `0/6,854` IBD, `0/6,246` Epilepsy.
-- **Strict Decisive ($\log_{10}\mathrm{BF} > 3$) Single-Gene Catalog:** **203** unique gene–trait hits (`201` Flat → `204` Monomer 3D → **`203`** Quaternary + PAE: **157** Height, **20** Epilepsy, **16** IBD, **10** Bipolar; **`+10`** rescued vs flat, **`+1`** rescued strictly beyond monomer 3D pockets [`GLIS2`], `11` with beyond-monomer gain $\ge 0.5$).
+- **Strict Multimer-Only Permutation Calibration at $\log_{10}\mathrm{BF} > 3$:**
+  - Multimer-only permutation nulls across 4 cohorts (`best_multimer_bf > 3.0` AND `solo flat <= 3.0` AND `solo mono 3D <= 3.0`): **`1 / 71,268` (`FPR = 0.0014%`)** — `0/19,009` Height, `0/18,035` Bipolar, `0/17,191` Epilepsy, `1/17,033` IBD.
+  - Double-conditioned beyond-monomer permutation nulls: **`0 / 65,303` (`0.0000%`)**; cross-gene coupled PPI interactome nulls: **`0 / 30,397` (`0.0000%`)**.
+- **8 Strictly Multimer/PPI-Only Discoveries ($\log_{10}\mathrm{BF}_{\text{multimer}} > 3$, Solo Flat $\le 3$ & Solo Monomer 3D $\le 3$):**
+  - **5 Inter-Chain PPI / Homomer / Peptide-Interface (`Q1–Q3`):**
+    1. **Standing Height — `DOT1L ↔ Histone H4 (P62799)`** (`Q1_Hetero_PPI`, PDB `6NJ9`, 12 bridges): Solo Flat `−0.42`, Solo Mono 3D `+1.80` → **Multimer `Q1 = +3.76`**.
+    2. **IBD (Crohn's Disease) — `CDAN1 ↔ CDAN1 (Homomer)`** (`Q2_Homomer_Assembly`, PDB `9CVC`, 22 bridges): Solo Flat `−0.41`, Solo Mono 3D `−0.01` → **Multimer `Q2 = +3.70`**.
+    3. **IBD — `TFDP2 ↔ E2F2`** (`Q1_Hetero_PPI`, AlphaFold-Multimer `Q14209-Q14188`, 22 bridges): Solo Flat `+1.01`, Solo Mono 3D `+0.95` → **Multimer `Q1 = +3.33`**.
+    4. **Epilepsy (GGE) — `DHDDS ↔ NUS1`** (`Q1_Hetero_PPI`, PDB `7PAX`, 22 bridges): Solo Flat `+1.81`, Solo Mono 3D `+1.62` → **Multimer `Q1 = +3.01`**.
+    5. **Standing Height — `FURIN` (Peptide-Binding Interface)** (`Q3_DNA_RNA`, `AF-P09958-F1-v6`): Solo Flat `+0.83`, Solo Mono 3D `+1.14` → **Multimer `Q3 = +3.05`**.
+  - **3 PAE Rigid-Domain / Inter-Domain Latch (`Q4`):**
+    6. **Standing Height — `GLIS2`** (`PAE-Coupled Inter-Domain Latch`): Solo Flat `+1.38`, Solo Mono 3D `+2.31` → **Multimer `+7.23`**.
+    7. **Standing Height — `PTCH1`** (`PAE Rigid Domain 2/4`): Solo Flat `−0.69`, Solo Mono 3D `+1.52` → **Multimer `+4.07`**.
+    8. **Standing Height — `NELFA`** (`PAE-Coupled Inter-Domain Latch`): Solo Flat `+0.64`, Solo Mono 3D `+1.28` → **Multimer `+3.64`**.
 - **Coupled Cross-Gene PPI Audit at $\log_{10}\mathrm{BF} > 3$:** **0** complexes out of `60,012` tested pass strict $\log_{10}\mathrm{BF} > 3.0$ (strongest observed coupled PPI: `2.72`; reported transparently with `0 / 30,397` interactome permutation FPs).
-- **36 Exported 3D Assemblies (`log10 BF > 3`):** `10` multi-chain PDB biological assemblies and `36/36` real AlphaFold v6 PAE heatmaps across Standing Height (`STC2`, `PAPPA`, `IGF1R`, `PCSK5`, `NPR2`, `PTPN11`, `ANGPTL2`, `UHRF1`, `GLIS2`, `SHOX`, `LOX`, `FGFR3`), Epilepsy (`KCNQ2`, `SCN1A`, `MIB2`, `NPRL3`, `IRF2BPL`, `STXBP1`, `GABRA1`, `DEPDC5`), IBD (`NOD2`, `PLCG1`, `SBNO2`, `IL10RA`, `CARMIL1`, `CSF2RB`, `TNFRSF6B`, `DNMT3A`), and Bipolar (`SHANK1`, `AKAP11`, `ATP2A2`, `EIF4A2`, `RB1CC1`, `RBM12`, `KDM5B`, `DOP1A`) with exact observed/Bayesian odds ratios and honest 3-way direction (`risk`/`protective`/`neutral`).
 
 ## Paper2Agent MCP Server (Zero Dependencies)
 
-Query all 36 `log10 BF > 3` multi-chain 3D assemblies, PAE calibration statistics, and closed-form PAE/Schur-complement calculators directly from Claude Code, Cursor, Gemini CLI, Windsurf, or Antigravity:
+Query all 8 multimer-only `log10 BF > 3` 3D assemblies (`4` multi-chain PDB/AF-Multimer complexes + `8/8` real AFv6 PAE heatmaps), PAE calibration statistics, and closed-form PAE/Schur-complement calculators directly from Claude Code, Cursor, Gemini CLI, Windsurf, or Antigravity:
 
 ```bash
 python3 paper2agent/src/multimer_interface_mcp.py --self-test
@@ -43,5 +52,5 @@ src/            # Quaternary atlas loader, q-sBBMR/q-sBGMR-RE & ppi-sBBMR/ppi-sB
 scripts/        # End-to-end data ingestion, 4-cohort + 8-null pipeline, 3D export, figures, video, MCP test
 paper2agent/    # Zero-dependency JSON-RPC 2.0 MCP server, metadata.json & llms.txt
 web/            # React + TypeScript + Tailwind + KaTeX + interactive multi-chain 3D viewer source
-docs/           # Built static GitHub Pages bundle (interactive site, 36 >3 3D complexes, 1080p video)
+docs/           # Built static GitHub Pages bundle (interactive site, 8 multimer-only 3D complexes, 1080p video)
 ```

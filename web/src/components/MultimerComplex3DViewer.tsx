@@ -57,14 +57,22 @@ export interface MultimerComplex3DData {
     log10_BF_flat?: number
     log10_BF_mono_cond?: number
     log10_BF_mono_unified?: number
+    log10_BF_quat_spatial?: number
     log10_BF_quat_cond?: number
     log10_BF_quat_beyond_mono?: number
     log10_BF_quat_unified?: number
-    log10_BF_ppi_cond_m7?: number
-    log10_BF_ppi_beyond_mono?: number
-    delta_synergy_log10BF?: number
-    z_chain1?: number
-    z_chain2?: number
+    log10_BF_q1_hetero?: number
+    log10_BF_q2_homomer?: number
+    log10_BF_q3_dnarna?: number
+    log10_BF_q4_pae?: number
+    best_multimer_bf?: number
+    best_quat_ch?: string
+    is_interchain_ppi?: boolean
+    log10_BF_ppi_cond_m7?: number | null
+    log10_BF_ppi_beyond_mono?: number | null
+    delta_synergy_log10BF?: number | null
+    z_chain1?: number | null
+    z_chain2?: number | null
     dominant_channel?: string
     top_iface_lovo?: number | null
     n_rigid_domains?: number
@@ -317,6 +325,13 @@ export const MultimerComplex3DViewer: React.FC<{
   const [rot, setRot] = useState<{ yaw: number; pitch: number }>({ yaw: 0.45, pitch: 0.24 })
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 })
   const projectedRef = useRef<{ x: number; y: number; r: number; v: ComplexVariant }[]>([])
+
+  // Auto-select PAE domains view for Q4 PAE complexes, chains view for multi-chain assemblies
+  useEffect(() => {
+    setViewMode(data.kind === 'pae_domain' ? 'pae_domains' : 'chains')
+    setShowPartner(true)
+    setHovered(null)
+  }, [data.id, data.kind])
 
   // Compute bounding center & radius across all coordinates
   const bounds = useMemo(() => {
@@ -653,9 +668,11 @@ export const MultimerComplex3DViewer: React.FC<{
     ctx.fillText(`Chain A: ${data.gene1}`, 20, 27)
     ctx.fillStyle = data.chain_b_type === 'dna' || data.chain_b_type === 'rna' ? '#34d399' : data.chain_b_type === 'homomer' ? '#fbbf24' : '#e879f9'
     ctx.fillText(
-      showPartner && data.chain_b_coords.length
-        ? `Partner: ${data.chain_b_label}`
-        : `Partner Hidden (Monomer View)`,
+      data.chain_b_coords.length === 0
+        ? `Target: ${data.chain_b_label}`
+        : showPartner
+          ? `Partner: ${data.chain_b_label}`
+          : `Partner Hidden (Monomer View)`,
       20,
       44,
     )
