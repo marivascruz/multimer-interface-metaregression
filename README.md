@@ -1,10 +1,12 @@
 # Biological Assemblies, PPI/DNA Interfaces & PAE-Weighted 3D Spatial Bayesian Meta-Regression (`q-sBBMR`, `q-sBGMR-RE`, `ppi-sBBMR`, `ppi-sBGMR-RE`)
 
 [![Interactive 3D Portal](https://img.shields.io/badge/Interactive_3D_Portal-Live-0d9488?style=flat-square)](https://marivascruz.github.io/multimer-interface-metaregression/)
+[![Technical Writeup PDF](https://img.shields.io/badge/Technical_Writeup-PDF-8c1515?style=flat-square)](https://marivascruz.github.io/multimer-interface-metaregression/paper/multimer_interface_technical_writeup.pdf)
 [![Paper2Agent MCP](https://img.shields.io/badge/Paper2Agent_MCP-7_Tools_Verified-7c3aed?style=flat-square)](https://marivascruz.github.io/#paper2agent)
 
 > **Rivas Lab · Department of Biomedical Data Science, Stanford University**  
-> **Live Portal, 8 Multimer/PPI-Only 3D Assemblies (`log10 BF > 3`, Missed by Solo-Gene Scans) & 3Blue1Brown Video:** https://marivascruz.github.io/multimer-interface-metaregression/
+> **Live Portal, 8 Multimer/PPI-Only 3D Assemblies (`log10 BF > 3`, Missed by Solo-Gene Scans) & 3Blue1Brown Video:** https://marivascruz.github.io/multimer-interface-metaregression/  
+> **Technical Writeup (PDF with Figures):** https://marivascruz.github.io/multimer-interface-metaregression/paper/multimer_interface_technical_writeup.pdf (`manuscript/multimer_interface_technical_writeup.tex`)
 
 ## Overview
 

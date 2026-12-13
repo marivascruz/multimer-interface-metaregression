@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   Filter,
   GitBranch,
   Layers,
@@ -316,20 +317,28 @@ export default function App() {
               <div className="text-[11px] font-mono text-slate-400">Rivas Lab · Stanford Biomedical Data Science</div>
             </div>
           </div>
-          <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-300">
-            <a href="#video" className="hover:text-cyan-300 transition">3B1B Video</a>
-            <a href="#benchmarks" className="hover:text-cyan-300 transition">3-Way &amp; 8 Nulls</a>
-            <a href="#viewer3d" className="hover:text-fuchsia-300 transition">3D Assemblies &amp; PAE</a>
-            <a href="#coupled-ppi" className="hover:text-emerald-300 transition">Coupled A↔B PPIs</a>
-            <a href="#catalog" className="hover:text-cyan-300 transition">Catalog</a>
-            <a href="#figures" className="hover:text-cyan-300 transition">Figures</a>
-            <a href="#methods" className="hover:text-cyan-300 transition">Methods</a>
-            <a href="#paper2agent" className="text-purple-300 hover:text-purple-200 transition">Paper2Agent MCP</a>
+          <nav className="hidden lg:flex items-center gap-4 text-xs font-semibold text-slate-300">
+            <a href="#video" className="hover:text-cyan-300 transition whitespace-nowrap">3B1B Video</a>
+            <a href="#benchmarks" className="hover:text-cyan-300 transition whitespace-nowrap">3-Way &amp; 8 Nulls</a>
+            <a href="#viewer3d" className="hover:text-fuchsia-300 transition whitespace-nowrap">3D Assemblies &amp; PAE</a>
+            <a href="#coupled-ppi" className="hover:text-emerald-300 transition whitespace-nowrap">Coupled A↔B PPIs</a>
+            <a href="#catalog" className="hover:text-cyan-300 transition whitespace-nowrap">Catalog</a>
+            <a href="#figures" className="hover:text-cyan-300 transition whitespace-nowrap">Figures</a>
+            <a href="#methods" className="hover:text-cyan-300 transition whitespace-nowrap">Methods</a>
+            <a href="#paper2agent" className="text-purple-300 hover:text-purple-200 transition whitespace-nowrap">Paper2Agent MCP</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href="./paper/multimer_interface_technical_writeup.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/45 text-emerald-200 text-xs font-bold hover:bg-emerald-500/25 hover:text-white transition"
+            >
+              <FileText className="w-3.5 h-3.5" /> Technical PDF
+            </a>
             <a
               href="https://marivascruz.github.io/"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold hover:text-white transition"
+              className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold hover:text-white transition"
             >
               Lab Hub ↗
             </a>
@@ -376,6 +385,14 @@ export default function App() {
             </a>
             <a href="#video" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-sm hover:border-cyan-400/60 transition">
               <PlayCircle className="w-4 h-4 text-cyan-300" /> Watch 1080p 3B1B Video
+            </a>
+            <a
+              href="./paper/multimer_interface_technical_writeup.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-emerald-200 font-bold text-sm hover:bg-emerald-500/25 transition"
+            >
+              <FileText className="w-4 h-4" /> Technical PDF
             </a>
             <a href="#paper2agent" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-500/15 border border-purple-400/45 text-purple-200 font-bold text-sm hover:bg-purple-500/25 transition">
               <Sparkles className="w-4 h-4" /> Paper2Agent MCP
