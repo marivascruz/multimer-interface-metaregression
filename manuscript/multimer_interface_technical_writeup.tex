@@ -1,6 +1,6 @@
 \documentclass[10pt,letterpaper]{article}
 
-\usepackage[margin=0.72in,top=0.70in,bottom=0.72in,headheight=15pt]{geometry}
+\usepackage[margin=0.70in,top=0.68in,bottom=0.70in,headheight=15pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{mathpazo}
@@ -30,13 +30,13 @@
 
 % Typography & Headings
 \titleformat{\section}{\sffamily\large\bfseries\color{slate}}{\textcolor{cardinal}{\thesection.}}{0.55em}{}[\vspace{-3pt}\textcolor{bordergray}{\titlerule[0.5pt]}]
-\titlespacing*{\section}{0pt}{11pt}{5pt}
+\titlespacing*{\section}{0pt}{10pt}{4.5pt}
 \titleformat{\subsection}{\sffamily\normalsize\bfseries\color{accentteal}}{\thesubsection}{0.5em}{}
-\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7.5pt}{2.5pt}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{4.5pt}
-\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlength{\parskip}{4.0pt}
+\setlist[itemize]{leftmargin=1.35em,itemsep=1.5pt,topsep=1.5pt,parsep=0pt}
 
 % Running Header / Footer
 \pagestyle{fancy}
@@ -51,12 +51,12 @@
   abstractbox/.style={
     enhanced, colback=softbox, colframe=bordergray, boxrule=0.5pt,
     borderline west={3.5pt}{0pt}{cardinal}, arc=2pt,
-    left=10pt, right=10pt, top=7pt, bottom=7pt,
+    left=10pt, right=10pt, top=6.5pt, bottom=6.5pt,
   },
   eqbox/.style={
     enhanced, colback=softbox, colframe=bordergray, boxrule=0.5pt,
     borderline west={2.5pt}{0pt}{accentteal}, arc=2pt,
-    left=8pt, right=8pt, top=5pt, bottom=5pt,
+    left=8pt, right=8pt, top=4.5pt, bottom=4.5pt,
   }
 }
 
@@ -64,17 +64,17 @@
 \thispagestyle{empty}
 
 % === HEADER BLOCK ===
-{\noindent\color{cardinal}\rule{\linewidth}{2.2pt}}\vspace{6pt}
+{\noindent\color{cardinal}\rule{\linewidth}{2.2pt}}\vspace{5pt}
 
 {\sffamily\footnotesize\bfseries\textcolor{cardinal}{STANFORD RIVAS LAB $\cdot$ TECHNICAL WRITEUP}\hfill\textcolor{muted}{DECEMBER 2026}}\vspace{4pt}
 
 {\sffamily\LARGE\bfseries\color{slate}\raggedright
-Quaternary Biological Assemblies, PPI/DNA Interfaces \& PAE-Weighted 3D Spatial Bayesian Meta-Regression\par}\vspace{5pt}
+Quaternary Biological Assemblies, PPI/DNA Interfaces \& PAE-Weighted 3D Spatial Bayesian Meta-Regression\par}\vspace{4.5pt}
 
 {\sffamily\normalsize\color{slate}\textbf{Manuel A. Rivas}}\\[1.5pt]
 {\sffamily\small\color{muted}Department of Biomedical Data Science, Stanford University School of Medicine $\cdot$ Rivas Lab}\\[2pt]
 {\sffamily\footnotesize\color{muted}\textbf{Interactive 3D Portal:} \href{https://marivascruz.github.io/multimer-interface-metaregression/}{\texttt{https://marivascruz.github.io/multimer-interface-metaregression/}}\\[1pt]
-\textbf{Code \& Paper2Agent MCP:} \href{https://github.com/marivascruz/multimer-interface-metaregression}{\texttt{https://github.com/marivascruz/multimer-interface-metaregression}}}\vspace{7pt}
+\textbf{Code \& Paper2Agent MCP:} \href{https://github.com/marivascruz/multimer-interface-metaregression}{\texttt{https://github.com/marivascruz/multimer-interface-metaregression}}}\vspace{6pt}
 
 \begin{tcolorbox}[abstractbox]
 {\sffamily\footnotesize\bfseries\textcolor{cardinal}{ABSTRACT}}\\[2pt]
@@ -82,9 +82,9 @@ Quaternary Biological Assemblies, PPI/DNA Interfaces \& PAE-Weighted 3D Spatial 
 Single-chain monomeric 3D spatial rare-variant scans miss two major dimensions of human proteome architecture: (i) solvent-exposed inter-chain protein--protein interaction (PPI), homomeric symmetry-wall, and peptide/nucleic-acid binding interfaces that lack deep monomeric cavities, and (ii) conformational flexibility between AlphaFold domains where raw Euclidean distance falsely pools variants across uncoupled linkers ($\mathrm{PAE} > 15\,\text{\AA}$). We formulate \textbf{Quaternary \& PAE-Weighted 3D Spatial Bayesian Meta-Regression} (\texttt{q-sBBMR}, \texttt{q-sBGMR-RE}, \texttt{ppi-sBBMR}, and \texttt{ppi-sBGMR-RE}) over an interface-resolved atlas of \textbf{8,072} human proteins (\textbf{9,793} bidirectional heteromeric PPIs; \textbf{45,873} DPAM/ECOD rigid domains; \textbf{932} exact full $L\times L$ AlphaFold~v6 PAE matrices) evaluated across $>1.1$ million human exomes spanning Standing Height ($N=826{,}066$), Inflammatory Bowel Disease (IBD/CD/UC), Epilepsy (Epi25), and Bipolar Disorder (BipEx~v2). Imposing a strict \textbf{multimer-only} discovery bar requiring $\log_{10}\mathrm{BF}_{\mathrm{multimer}} > 3.0$ while simultaneously requiring both solo-gene flat ($\log_{10}\mathrm{BF}_{\mathrm{flat}} \le 3.0$) and solo-gene monomer 3D ($\log_{10}\mathrm{BF}_{\mathrm{mono}} \le 3.0$) baselines to remain non-decisive, empirical permutation nulls yield \textbf{1 / 71,268} false positives ($\mathrm{FPR} = 0.0014\%$), with \textbf{0 / 65,303} beyond-monomer and \textbf{0 / 30,397} coupled-PPI permutation false positives. Excluding 201 solo-gene flat and 204 solo-gene monomer 3D hits, exactly \textbf{8 strictly multimer-only discoveries} emerge---\textbf{5} inter-chain interface rescues (\textit{DOT1L}$\leftrightarrow$Histone~H4~[P62799], \textit{CDAN1} homomer, \textit{TFDP2}$\leftrightarrow$\textit{E2F2}, \textit{FURIN} peptide interface, and \textit{DHDDS}$\leftrightarrow$\textit{NUS1}) and \textbf{3} PAE rigid-domain/latch rescues (\textit{GLIS2}, \textit{PTCH1}, and \textit{NELFA})---all 8/8 retaining multi-variant leave-one-variant-out (LOVO) $\log_{10}\mathrm{BF} \ge 1.69$. Across 60,012 coupled cross-gene $A\leftrightarrow B$ PPI pairs, exactly \textbf{0 / 60,012} cross $\log_{10}\mathrm{BF} > 3.0$ (maximum observed $2.72$), reported transparently alongside exact observed and Bayesian-shrunk variant odds ratios.
 \end{tcolorbox}
 
-\vspace{3pt}
+\vspace{2pt}
 \begin{center}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.12}
 \small
 \begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X@{}}
 \toprule
@@ -100,74 +100,162 @@ Whole-exome sequencing across over one million individuals has made rare-variant
   \item \textbf{Quaternary Biological Assemblies \& Interfaces:} Proteins execute biochemical signaling by docking to heteromeric partners, assembling into homomeric oligomers, or binding peptide and nucleic-acid substrates. Interface-disrupting missense variants sit on flat, solvent-exposed surfaces rather than deep monomeric pockets and are frequently monomer fold-preserving (RaSP $\Delta\Delta G < 1.5\text{ kcal/mol}$), escaping both folding-destabilization predictors and monomer-only spatial kernels.
   \item \textbf{Inter-Domain Conformational Uncertainty (AlphaFold PAE):} Standard Euclidean 3D kernels treat every residue pair within $d_{r,s} \le 15\,\text{\AA}$ in a static AlphaFold monomer coordinate file as physically coupled. Across multi-domain proteins (50.3\% of the human proteome), flexible disordered linkers frequently juxtapose independent domains in static predictions despite high Predicted Aligned Error ($\mathrm{PAE} > 15\,\text{\AA}$), injecting phantom spatial covariance while diluting true rigidly docked inter-domain latches.
 \end{itemize}
-To separate genuine quaternary and PAE-resolved biology from signals already detected by single-gene methods, we enforce a strict \textbf{multimer-only filter} across every discovery table, 3D viewer, and figure: a locus is reported if and only if
-\[
-  \log_{10}\mathrm{BF}_{\mathrm{multimer}} > 3.0 \quad\wedge\quad \log_{10}\mathrm{BF}_{\mathrm{flat}} \le 3.0 \quad\wedge\quad \log_{10}\mathrm{BF}_{\mathrm{mono}} \le 3.0.
-\]
-All 201 solo-gene flat and 204 solo-gene monomer 3D discoveries exceeding $\log_{10}\mathrm{BF} > 3.0$ are explicitly excluded from the multimer-only discovery set so that every reported assembly reflects an unambiguous structural rescue missed by solo-gene scans.
+To separate genuine quaternary and PAE-resolved biology from signals already detected by single-gene methods, we enforce a strict \textbf{multimer-only filter} across every discovery table, 3D viewer, and figure, excluding all 201 solo-gene flat and 204 solo-gene monomer 3D discoveries exceeding $\log_{10}\mathrm{BF} > 3.0$.
 
-\section{Statistical \& Structural Formulation}
-\subsection{Proteome-Wide Quaternary Interface Atlas \& PAE-Weighted Metric}
-We integrate PDBe-KB biological assemblies, BioLiP2 peptide/nucleic-acid annotations, HuMap/AlphaFold-Multimer models, and DPAM/ECOD rigid-domain parses across 19,328 human AlphaFold~v6 structures, yielding \textbf{8,072} interface-resolved proteins (41.8\% of the proteome): 6,702 heteromeric PPIs (34.7\%), 3,456 homomeric assemblies (17.9\%), 728 protein--peptide (3.8\%), 697 protein--RNA (3.6\%), and 614 protein--DNA (3.2\%) interfaces, spanning \textbf{9,793} bidirectional heteromeric PPI pairs (8,293 experimental PDB assemblies plus 1,500 novel AlphaFold-Multimer pairs adding 934 newly resolved proteins), \textbf{45,873} DPAM/ECOD rigid domains (9,715 multi-domain proteins), and \textbf{932} exact full $L\times L$ AlphaFold~v6 PAE matrices (Figure~\ref{fig:fig1}A--B).
+\section{Mathematical Framework}
 
-To suppress phantom contacts across flexible linkers while preserving rigidly docked inter-domain contacts, we replace raw Euclidean distance $d_{r,s} = \|\mathbf{x}_r - \mathbf{x}_s\|_2$ with the symmetric PAE-weighted metric and Gaussian kernel ($\sigma = 8\,\text{\AA}$):
+\subsection{Notation and Data Setup}
+We index human protein-coding genes by $g$, rare coding variants within gene $g$ by $i \in \{1, \dots, n_g\}$, amino acid residues by $r, s \in \{1, \dots, L_g\}$ with AlphaFold~v6 $\mathrm{C}_\alpha$ coordinates $\mathbf{p}_r \in \mathbb{R}^3$, and quaternary structural channels by $c \in \{\mathrm{Q1},\mathrm{Q2},\mathrm{Q3},\mathrm{Q4}\}$. In binary disease cohorts (IBD/CD/UC, Epilepsy, Bipolar Disorder), variant $i$ has case allele count $y_i$, control allele count $c_i$, total carriers $m_i = y_i + c_i \ge 1$, and sequenced allele numbers $(N_{\mathrm{case},i}, N_{\mathrm{ctrl},i})$ in stratum $s(i)$. In Standing Height, variant $i$ has effect estimate $\hat{\beta}_i$ (in SD units, $1\text{ SD}\approx 6.5\text{ cm}$) and standard error $\mathrm{SE}_i > 0$. Each variant carries three non-spatial functional moderators $\mathbf{x}_i = (\mathrm{pLoF}_i,\, \mathrm{AM}_i,\, \mathrm{Con}_i)^\top \in \mathbb{R}^3$. Across the human proteome (19,328 AlphaFold~v6 proteins), PDBe-KB, BioLiP2, HuMap/AlphaFold-Multimer, and DPAM/ECOD parses yield \textbf{8,072} interface-resolved proteins (6,702 heteromeric PPI, 3,456 homomeric, 728 peptide, 697 RNA, 614 DNA), \textbf{9,793} bidirectional heteromeric PPIs (8,293 PDB + 1,500 novel AlphaFold-Multimer), \textbf{45,873} DPAM rigid domains (9,715 multi-domain proteins), and \textbf{932} exact full $L\times L$ AFv6 PAE matrices (Figure~\ref{fig:fig1}A--B). Table~\ref{tab:m_notation} defines every mathematical symbol prior to its use in equations.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Summary of Mathematical Notation.} Every symbol used in Sections~2--5 is defined here before appearing in equations.}
+\label{tab:m_notation}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Symbol} & \textbf{Domain / Type} & \textbf{Definition} \\
+\midrule
+$g,\; i,\; r, s$ & Discrete indices & Gene $g$, coding variant $i \in \{1,\dots,n_g\}$, and residue indices $r, s \in \{1,\dots,L_g\}$ with $\mathrm{C}_\alpha$ positions $\mathbf{p}_r, \mathbf{p}_s \in \mathbb{R}^3$. \\
+$y_i, c_i, m_i$ & $\mathbb{Z}_{\ge 0},\; m_i = y_i + c_i \ge 1$ & Case and control alternate allele counts and total carriers for variant $i$ in binary cohorts. \\
+$N_{\mathrm{case},i}, N_{\mathrm{ctrl},i}, s(i)$ & $\mathbb{R}_{>0}$, stratum index & Sequenced case and control allele numbers; $\mathrm{AF}_{\mathrm{case},i}=y_i/N_{\mathrm{case},i}$, $\mathrm{AF}_{\mathrm{ctrl},i}=c_i/N_{\mathrm{ctrl},i}$, stratum $s(i)$. \\
+$\eta_{0,s(i)},\; o_i$ & $\mathbb{R}$ & Bulk-centered stratum null log-odds offset in \texttt{BBMR}; variant allele-number offset $o_i = \ln(N_{\mathrm{case},i}/N_{\mathrm{ctrl},i})$. \\
+$\hat{\phi}_c,\; \phi_g$ & $\mathbb{R}_{>0}$ & Cohort multi-carrier Beta-Binomial concentration (bounded MLE) and per-gene adaptive safeguard $\phi_g \ge \phi_{\min}=2.0$. \\
+$\hat{\beta}_i, \mathrm{SE}_i, \tilde{\beta}_i$ & $\mathbb{R},\; \mathbb{R}_{>0}$ & Raw quantitative effect (SD), sampling SE, and Winsorized effect $\tilde{\beta}_i$ in Standing Height (\texttt{BGMR-RE}). \\
+$\mu_0,\; \hat{\lambda},\; \hat{\tau}_{\mathrm{var},g}^2$ & $\mathbb{R},\; \ge 1,\; \ge 0$ & Cohort bulk centering mean, MAD variance inflation $\hat{\lambda}$, and DerSimonian--Laird between-variant heterogeneity variance. \\
+$v_{\mathrm{RE},i},\; w_{0,i},\; z_{\mathrm{RE},i}$ & $\mathbb{R}_{>0},\; \mathbb{R}$ & Total random-effects variance $\hat{\lambda}\mathrm{SE}_i^2 + \hat{\tau}_{\mathrm{var},g}^2$, weight $w_{0,i}=v_{\mathrm{RE},i}^{-1}$, and standardized residual $z_{\mathrm{RE},i}$. \\
+$\mathbf{x}_i,\; \mathbf{X}_{M_7},\; M_1\text{--}M_7$ & $\mathbb{R}^3,\; \mathbb{R}^{n_g\times 4}$ & Non-spatial moderators $(\mathrm{pLoF}_i, \mathrm{AM}_i, \mathrm{Con}_i)^\top$, centered full design matrix $\mathbf{X}_{M_7}$, and the 7 non-empty subsets. \\
+$\alpha_g,\; \boldsymbol{\beta}_g,\; \gamma_c$ & $\mathbb{R},\; \mathbb{R}^3,\; \mathbb{R}$ & Gene intercept ($\alpha_g \sim \mathcal{N}(0,\tau_{\mathrm{nuis}}^2)$), non-spatial slopes $\boldsymbol{\beta}_g$, and quaternary channel slope $\gamma_c$. \\
+$d_{r,s},\; \overline{\mathrm{PAE}}_{r,s},\; D^{\mathrm{PAE}}_{r,s}$ & $\text{\AA}$ ($\mathbb{R}_{\ge 0}$) & Raw Euclidean $\mathrm{C}_\alpha$ distance $\|\mathbf{p}_r-\mathbf{p}_s\|_2$, symmetrized AFv6 PAE, and PAE-weighted distance $\sqrt{d_{r,s}^2+\overline{\mathrm{PAE}}_{r,s}^2}$. \\
+$K^{\mathrm{PAE}}_{r,s},\; \sigma$ & $(0,1],\; 8.0\,\text{\AA}$ & PAE-weighted Gaussian spatial coupling kernel $\exp(-(D^{\mathrm{PAE}}_{r,s})^2 / (2\sigma^2))$ with bandwidth $\sigma = 8.0\,\text{\AA}$. \\
+$\boldsymbol{\psi}^{\mathrm{mono}*},\; \boldsymbol{\psi}^{\mathrm{Q}}_c$ & $\mathbb{R}^{n_g}$ & Winning monomeric 3D pocket basis vector and quaternary interface/PAE channel vector for $c \in \{\mathrm{Q1..Q4}\}$. \\
+$\log_{10}\mathrm{BF}_{\mathrm{flat}},\; \mathrm{BF}_{\mathrm{mono}}$ & $\mathbb{R}$ & Non-spatial flat gene baseline ($M_1$--$M_7$) and solo-gene unified monomer 3D Bayes factors. \\
+$\log_{10}\mathrm{BF}_{\mathrm{quat}\setminus\mathrm{mono}},\; \mathrm{BF}_{\mathrm{multimer}}$ & $\mathbb{R}$ & Double-conditioned beyond-monomer Bayes factor and maximum multimer/interface/PAE Bayes factor across Q1--Q4. \\
+$U_A, I_A, \gamma_{A\leftrightarrow B}, s, \omega$ & $\mathbb{R},\; \mathbb{R}_{>0},\; \{-1,+1\}$ & Chain-$A$ Schur score/information, shared cross-chain PPI slope, sign $s$, and Gaussian prior scale $\omega$. \\
+$\mathrm{LOVO}(g),\; \mathcal{I}_g$ & $\mathbb{R}$, set & Leave-One-Variant-Out $\min_{v \in \mathcal{I}_g} \log_{10}\mathrm{BF}_{\mathrm{Q}}(g \setminus \{v\})$ across active interface/domain variants $\mathcal{I}_g$. \\
+$\delta_i,\; \mathrm{OR}_{\mathrm{obs},i},\; \mathrm{OR}_{\mathrm{Bayes},i}$ & $\mathbb{R},\; \mathbb{R}_{>0}$ & Variant 1D log-OR ($\delta_i \sim \mathcal{N}(0, 1.0^2)$), exact observed OR (when $y_i,c_i \ge 1$), and posterior Bayesian OR. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Base Likelihoods (BBMR \& BGMR-RE) and Non-Spatial Baseline (\texorpdfstring{$M_1$--$M_7$}{M1-M7})}
+Both single-gene quaternary and cross-gene coupled PPI models condition on the exact non-spatial baseline hierarchy $M_1$--$M_7$ constructed from all $2^3-1=7$ non-empty subsets of null-weight-centered $\mathbf{x}_i = (\mathrm{pLoF}_i, \mathrm{AM}_i, \mathrm{Con}_i)^\top$: single moderators ($M_1$ pLoF, $M_2$ AlphaMissense, $M_3$ Constraint), pairwise sets ($M_4$--$M_6$), and the full joint baseline $M_7$ with design matrix $\mathbf{X}_{M_7} = [\mathbf{1}, \tilde{\mathbf{x}}_1, \tilde{\mathbf{x}}_2, \tilde{\mathbf{x}}_3]$ and exact marginal likelihood $p(\mathbf{y}\mid M_7)$.
+
+\textbf{Binary Disease Cohorts (\texttt{BBMR}):} Conditioning on total carrier count $m_i = y_i + c_i \ge 1$ eliminates sparse-cell pseudocount bias:
 \begin{tcolorbox}[eqbox]
-\vspace{-4pt}
+\footnotesize
+\vspace{-5pt}
+\begin{equation}
+  y_i \mid m_i, \theta_i, \phi_g \sim \mathrm{BetaBinomial}\!\left(m_i,\, \mu_i,\, \phi_g\right), \;\;
+  \mu_i = \mathrm{logit}^{-1}\!\left(\eta_{0,s(i)} + \theta_i\right), \;\;
+  \mathrm{BetaBinomial}(1, \mu_i, \phi_g) \equiv \mathrm{Bernoulli}(\mu_i)\; (\forall\,\phi_g > 0),
+  \label{eq:m_bbmr}
+\end{equation}
+\vspace{-7pt}
+\end{tcolorbox}
+with linear predictor $\theta_i = \alpha_g + \mathbf{x}_i^\top \boldsymbol{\beta}_g + \psi^{\mathrm{mono}*}_i \gamma_{\mathrm{mono}} + \psi^{\mathrm{Q}}_{c,i}\gamma_c$, bounded cohort MLE concentration $\hat{\phi}_c$ ($\ln\hat{\phi}_c \in [0.5, 9.0]$), and adaptive per-gene overdispersion safeguard $\phi_g = \max(2.0, \min(\hat{\phi}_c, (1-\hat{\rho}_g)/\hat{\rho}_g))$. Marginal log-likelihoods are computed by exact Laplace approximation under $\alpha_g \sim \mathcal{N}(0, \tau_{\mathrm{nuis}}^2)$ ($\tau_{\mathrm{nuis}} = \sqrt{\tau_0^2+0.25^2}$) and slope prior scales $\omega \in \{0.25, 0.50, 1.00\}$.
+
+\textbf{Quantitative Standing Height (\texttt{BGMR-RE}):} Raw variant effects $\hat{\beta}_i$ and variances $\mathrm{SE}_i^2$ are cohort-calibrated via bulk mean $\mu_0$ and robust MAD dispersion $\hat{\lambda} = \max(1, [1.4826\cdot\mathrm{MAD}(\hat{\beta}_i/\mathrm{SE}_i)]^2)$, yielding fixed-effect weights $w_{\mathrm{FE},i} = (\hat{\lambda}\mathrm{SE}_i^2)^{-1}$ and closed-form DerSimonian--Laird heterogeneity variance:
+\begin{tcolorbox}[eqbox]
+\small
+\vspace{-5pt}
+\begin{equation}
+  \hat{\tau}_{\mathrm{var},g}^2 = \max\!\left(0,\, \frac{Q_g - (n_g - 1)}{C_g}\right), \quad
+  v_{\mathrm{RE},i} = \hat{\lambda}\,\mathrm{SE}_i^2 + \hat{\tau}_{\mathrm{var},g}^2, \quad
+  z_{\mathrm{RE},i} = \frac{\hat{\beta}_i - \hat{\mu}_i}{\sqrt{v_{\mathrm{RE},i}}}, \quad
+  \tilde{\beta}_i \mid \theta_i \sim \mathcal{N}\!\left(\theta_i,\, v_{\mathrm{RE},i}\right),
+  \label{eq:m_bgmr}
+\end{equation}
+\vspace{-7pt}
+\end{tcolorbox}
+where $Q_g = \sum_i w_{\mathrm{FE},i}(\hat{\beta}_i-\bar{\beta}_g)^2$, $C_g = \sum_i w_{\mathrm{FE},i} - (\sum_i w_{\mathrm{FE},i}^2)/(\sum_i w_{\mathrm{FE},i})$, and residuals are Winsorized at $|z_{\mathrm{RE},i}| \le 3.5$ (baseline) / $5.0$ (multimer pooling), yielding exact closed-form Gaussian marginal likelihoods averaged over $\omega \in \{0.05, 0.10, 0.20, 0.40\}$.
+
+\subsection{PAE-Weighted Metric (\texorpdfstring{$D^{\mathrm{PAE}}_{r,s}$}{D\_PAE}), Quaternary Channels (Q1--Q4) \& Double-Conditioned Models}
+To suppress phantom Euclidean contacts across flexible linkers while preserving rigidly docked inter-domain latches, we define the symmetric PAE-weighted distance metric and Gaussian kernel ($\sigma = 8.0\,\text{\AA}$):
+\begin{tcolorbox}[eqbox]
+\small
+\vspace{-5pt}
 \begin{equation}
   D^{\mathrm{PAE}}_{r,s} = \sqrt{d_{r,s}^2 + \overline{\mathrm{PAE}}_{r,s}^2}, \qquad
   \overline{\mathrm{PAE}}_{r,s} = \tfrac{1}{2}\!\left(\mathrm{PAE}_{r,s} + \mathrm{PAE}_{s,r}\right), \qquad
   K^{\mathrm{PAE}}_{r,s} = \exp\!\left(-\frac{(D^{\mathrm{PAE}}_{r,s})^2}{2\sigma^2}\right).
   \label{eq:dpae}
 \end{equation}
-\vspace{-6pt}
+\vspace{-7pt}
 \end{tcolorbox}
-Across 837 benchmarked full-PAE proteins (611 multi-domain; 1,047,008 close residue pairs $\le 15\,\text{\AA}$; Figure~\ref{fig:fig1}C--D), intra-domain median PAE is $4.0\,\text{\AA}$ (mean $6.23\,\text{\AA}$) versus $16.0\,\text{\AA}$ (mean $16.07\,\text{\AA}$) across distinct DPAM domains ($4.0\times$ median separation). Among close inter-domain contacts ($\le 15\,\text{\AA}$), 86.11\% are rigidly docked ($\mathrm{PAE} \le 6\,\text{\AA}$, mean $4.15\,\text{\AA}$) whereas 3.67\% of all close pairs are uncoupled phantom linkers ($\mathrm{PAE} > 15\,\text{\AA}$, mean $24.4\,\text{\AA}$). At $d=8\,\text{\AA}$ and $\sigma=8\,\text{\AA}$, Eq.~\eqref{eq:dpae} retains a rigid-domain kernel weight of $0.54$ while attenuating phantom linkers ($\mathrm{PAE}=20\,\text{\AA}$) to $0.027$---a $20\times$ suppression (Figure~\ref{fig:fig6}A) that raises Spearman correlation with exact $D^{\mathrm{PAE}}$ from $0.8414$ (raw Euclidean) to $0.8607$.
+Across 837 benchmarked full-PAE proteins (611 multi-domain; 1,047,008 close pairs $\le 15\,\text{\AA}$; Figure~\ref{fig:fig1}C--D), intra-domain median PAE is $4.0\,\text{\AA}$ (mean $6.23\,\text{\AA}$) versus $16.0\,\text{\AA}$ (mean $16.07\,\text{\AA}$) across distinct DPAM domains ($4.0\times$ median separation). Among close inter-domain contacts ($\le 15\,\text{\AA}$), 86.11\% are rigidly coupled ($\mathrm{PAE} \le 6\,\text{\AA}$, mean $4.15\,\text{\AA}$) whereas 3.67\% of all close pairs are uncoupled phantom linkers ($\mathrm{PAE} > 15\,\text{\AA}$, mean $24.4\,\text{\AA}$). At $d=8\,\text{\AA}$ and $\sigma=8\,\text{\AA}$, Eq.~\eqref{eq:dpae} preserves a rigid-domain kernel weight of $0.54$ while suppressing phantom linkers ($\mathrm{PAE}=20\,\text{\AA}$) to $0.027$ ($20\times$ suppression; Figure~\ref{fig:fig6}A), lifting Spearman correlation with exact $D^{\mathrm{PAE}}$ from $0.8414$ (raw Euclidean) to $0.8607$.
 
-\subsection{Double-Conditioned Quaternary Models (\texttt{q-sBBMR}, \texttt{q-sBGMR-RE})}
-For each gene $g$, let $M_7$ denote the full non-spatial rare-variant baseline covariate matrix (allele-frequency rarity, AlphaMissense, RaSP $\Delta\Delta G$, ESM-1b evolutionary constraint, CADD/consequence annotations, and intercept) and let $\psi^{\mathrm{mono}*}$ denote the winning monomeric AlphaFold 3D pocket basis. For each quaternary structural channel $c \in \{\mathrm{Q1\text{ Hetero PPI}},\; \mathrm{Q2\text{ Homomer}},\; \mathrm{Q3\text{ Peptide/DNA/RNA}},\; \mathrm{Q4\text{ PAE Rigid Domain/Latch}}\}$ with residue feature vector $\psi^{\mathrm{Q}}_c$, we evaluate both the non-spatial-conditioned marginal Bayes factor and the \textbf{double-conditioned beyond-monomer Bayes factor}:
+Four structural channels build feature vectors $\boldsymbol{\psi}^{\mathrm{Q}}_c$: \textbf{Q1} Heteromeric PPI contact interfaces (PDBe-KB + AlphaFold-Multimer), \textbf{Q2} Homomeric symmetry-wall assembly interfaces, \textbf{Q3} BioLiP2 peptide/DNA/RNA binding surfaces, and \textbf{Q4} PAE-weighted rigid-domain and inter-domain latch neighborhoods via $K^{\mathrm{PAE}}_{r,s}$. Single-gene \texttt{q-sBBMR} and \texttt{q-sBGMR-RE} score each channel conditional on $M_7$ and double-conditioned on $[M_7, \boldsymbol{\psi}^{\mathrm{mono}*}]$ (the winning monomer 3D pocket):
 \begin{tcolorbox}[eqbox]
-\vspace{-4pt}
+\small
+\vspace{-5pt}
 \begin{equation}
   \log_{10}\mathrm{BF}_{\mathrm{quat}\setminus\mathrm{mono}}(c) =
-  \log_{10}\frac{p\!\left(\mathbf{y} \mid M_7, \psi^{\mathrm{mono}*}, \psi^{\mathrm{Q}}_c\right)}{p\!\left(\mathbf{y} \mid M_7, \psi^{\mathrm{mono}*}\right)},
+  \log_{10}\frac{p\!\left(\mathbf{y} \mid M_7, \boldsymbol{\psi}^{\mathrm{mono}*}, \boldsymbol{\psi}^{\mathrm{Q}}_c\right)}{p\!\left(\mathbf{y} \mid M_7, \boldsymbol{\psi}^{\mathrm{mono}*}\right)},
   \qquad
   \log_{10}\mathrm{BF}_{\mathrm{multimer}} = \max_{c \in \{\mathrm{Q1..Q4}\}} \log_{10}\mathrm{BF}_{\mathrm{Q}}(c).
   \label{eq:beyondmono}
 \end{equation}
-\vspace{-6pt}
+\vspace{-7pt}
 \end{tcolorbox}
-Case--control cohorts (IBD, Epilepsy, Bipolar Disorder) use exact Beta-Binomial Meta-Regression (\texttt{q-sBBMR}) with Laplace marginal likelihoods and empirical-Bayes allele-frequency shrinkage; Standing Height uses DerSimonian--Laird random-effects Bayesian Gaussian Meta-Regression (\texttt{q-sBGMR-RE}). Multi-variant robustness against single-outlier leverage is audited by Leave-One-Variant-Out refitting, computing $\mathrm{LOVO}(g) = \min_{v \in \mathcal{I}_g} \log_{10}\mathrm{BF}_{\mathrm{Q}}(g \setminus \{v\})$.
+Multi-variant robustness is audited by Leave-One-Variant-Out refitting, $\mathrm{LOVO}(g) = \min_{v \in \mathcal{I}_g} \log_{10}\mathrm{BF}_{\mathrm{Q}}(g \setminus \{v\})$.
 
-\subsection{Cross-Gene Coupled Interface Schur Identity (\texttt{ppi-sBBMR}, \texttt{ppi-sBGMR-RE})}
-For any heteromeric complex $(A, B)$ with physically contacting interface surfaces $V_A \cup V_B$ located on independent genes (zero inter-gene LD), we test a shared cross-chain interface slope $\gamma_{A\leftrightarrow B}$ (same-direction or opposing-direction sign $s \in \{+1,-1\}$) conditioned on each gene's separate baseline covariates $(M_{7,A}, M_{7,B})$ and winning monomer pockets. Because the joint Hessian is block-bordered-diagonal, exact Schur-complement factorization yields closed-form score $U$ and Fisher information $I$:
+\subsection{Cross-Gene Coupled Interface Schur Identity \& Strict Multimer-Only Criterion}
+For any heteromeric complex $(A, B)$ with physically contacting interface surfaces $V_A \cup V_B$ on independent genes (zero inter-gene LD), \texttt{ppi-sBBMR} and \texttt{ppi-sBGMR-RE} test a shared cross-chain interface slope $\gamma_{A\leftrightarrow B}$ (same-direction or opposing-direction sign $s \in \{+1,-1\}$) conditioned on each gene's own $[M_{7}, \boldsymbol{\psi}^{\mathrm{mono}*}]$. Let $(U_A, I_A)$ and $(U_B, I_B)$ denote the per-gene 1D Schur-complement score and Fisher information after projecting out each gene's baseline covariates. By block-bordered-diagonal Hessian factorization:
 \begin{tcolorbox}[eqbox]
-\vspace{-4pt}
+\small
+\vspace{-5pt}
 \begin{equation}
-  U_{A\leftrightarrow B}^{(s)} = U_A + s\,U_B, \qquad
-  I_{A\leftrightarrow B} = I_A + I_B, \qquad
+  U_{A\leftrightarrow B}^{(s)} = U_A + s\,U_B, \quad
+  I_{A\leftrightarrow B} = I_A + I_B, \quad
   \log_{10}\mathrm{BF}_{\mathrm{PPI}}^{(s)} =
   \frac{1}{2\ln 10}\!\left[\frac{(U_{A\leftrightarrow B}^{(s)})^2}{I_{A\leftrightarrow B} + \omega^{-2}} - \ln\!\left(1 + \omega^2 I_{A\leftrightarrow B}\right)\right],
   \label{eq:schur}
 \end{equation}
-\vspace{-6pt}
+\vspace{-7pt}
 \end{tcolorbox}
-verified against full joint Newton--Raphson optimization in case--control cohorts and algebraically exact under DerSimonian--Laird random effects in Standing Height.
+verified against full joint Newton--Raphson optimization in binary cohorts and algebraically exact under DerSimonian--Laird random effects for Standing Height. Finally, to guarantee every reported locus is genuinely missed by solo-gene scans, we enforce the \textbf{strict multimer-only discovery criterion}:
+\begin{equation}
+  \text{Report locus } g \iff
+  \log_{10}\mathrm{BF}_{\mathrm{multimer}}(g) > 3.0 \;\;\wedge\;\;
+  \log_{10}\mathrm{BF}_{\mathrm{flat}}(g) \le 3.0 \;\;\wedge\;\;
+  \log_{10}\mathrm{BF}_{\mathrm{mono}}(g) \le 3.0.
+  \label{eq:strict_mo}
+\end{equation}
 
-\subsection{Exact Observed vs.\ Bayesian-Shrunk Variant Effect Sizes}
-For every binary disease variant in an assembly, we report observed odds ratios $\mathrm{OR}_{\mathrm{obs}} = \frac{\mathrm{AF}_{\mathrm{case}}(1-\mathrm{AF}_{\mathrm{ctrl}})}{\mathrm{AF}_{\mathrm{ctrl}}(1-\mathrm{AF}_{\mathrm{case}})}$ whenever both case ($y \ge 1$) and control ($c \ge 1$) carriers exist, and explicitly label case-only ($y:0$) or control-only ($0:c$) singletons with posterior Bayesian-shrunk $\mathrm{OR}_{\mathrm{Bayes}}$ derived from the exact Beta-Binomial posterior, paired with three-way direction classification (\textit{Risk}, \textit{Protective}, or \textit{Neutral}).
+\subsection{Exact Observed \& 1D Bayesian \texorpdfstring{$\mathcal{N}(0, 1.0^2)$}{N(0, 1^2)} Variant Odds Ratios and Three-Way Direction Rule}
+For every binary disease variant $i$ with counts $(y_i, c_i)$, allele numbers $(N_{\mathrm{case},i}, N_{\mathrm{ctrl},i})$, and offset $o_i = \ln(N_{\mathrm{case},i}/N_{\mathrm{ctrl},i})$, placing a zero-centered 1D log-OR prior $\delta_i \sim \mathcal{N}(0, 1.0^2)$ over the exact conditional Binomial likelihood $\ell(\delta_i) = y_i(o_i+\delta_i) - m_i\ln(1+e^{o_i+\delta_i})$ (integrated over an 81-point grid $\delta \in [-6, 6]$) gives posterior mean $\hat{\delta}_{\mathrm{Bayes},i}$, posterior odds ratio $\mathrm{OR}_{\mathrm{Bayes},i} = \exp(\hat{\delta}_{\mathrm{Bayes},i})$, and directional posterior probabilities $P(\mathrm{Risk}\mid\mathrm{data}) = P(\delta_i > 0\mid y_i, c_i)$ and $P(\mathrm{Protect}\mid\mathrm{data}) = P(\delta_i < 0\mid y_i, c_i)$:
+\begin{tcolorbox}[eqbox]
+\small
+\vspace{-5pt}
+\begin{equation}
+  \mathrm{OR}_{\mathrm{obs},i} =
+  \begin{cases}
+    \dfrac{y_i / (N_{\mathrm{case},i} - y_i)}{c_i / (N_{\mathrm{ctrl},i} - c_i)} & \text{if } y_i \ge 1 \text{ and } c_i \ge 1, \\[7pt]
+    \text{N/A (report } \mathrm{OR}_{\mathrm{Bayes},i}\text{)} & \text{if } y_i = 0 \text{ or } c_i = 0,
+  \end{cases}
+  \qquad
+  \mathrm{OR}_{\mathrm{Bayes},i} = \exp\!\left(\mathbb{E}[\delta_i \mid y_i, c_i, o_i]\right).
+  \label{eq:m_or}
+\end{equation}
+\vspace{-7pt}
+\end{tcolorbox}
+Binary variants are classified as \textbf{Risk} iff $\mathrm{AF}_{\mathrm{case},i} > \mathrm{AF}_{\mathrm{ctrl},i}$, $\mathrm{OR}_i > 1$, and ($P(\mathrm{Risk}\mid\mathrm{data}) \ge 0.70$ or [$y_i \ge 1 \wedge \mathrm{OR}_i \ge 1.15$]); \textbf{Protective} iff $\mathrm{AF}_{\mathrm{case},i} < \mathrm{AF}_{\mathrm{ctrl},i}$, $\mathrm{OR}_i < 1$, $P(\mathrm{Protect}\mid\mathrm{data}) \ge 0.80$, and $\mathrm{OR}_{\mathrm{Bayes},i} \le 0.75$; and \textbf{Neutral} otherwise.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth]{fig1_quaternary_atlas_and_pae_physics.png}
+  \includegraphics[width=0.92\linewidth]{fig1_quaternary_atlas_and_pae_physics.png}
   \caption{\textbf{Human Biological Assembly Interface Atlas \& Empirical AlphaFold~v6 PAE Calibration.} (\textbf{A})~Proteome-wide coverage across 8,072 interface-resolved human proteins (41.8\% of 19,328 AFv6 proteins) and 9,793 bidirectional heteromeric PPIs (8,293 PDB + 1,500 novel AlphaFold-Multimer). (\textbf{B})~DPAM/ECOD rigid-domain counts across 19,328 proteins (9,715 multi-domain; 45,873 total domains; 932 full $L\times L$ PAE matrices cached). (\textbf{C})~Empirical PAE calibration across 837 real full-PAE proteins demonstrating $4.0\times$ median separation (4.0 vs.\ 16.0\,\AA), 86.11\% rigid coupling for docked close inter-domain contacts, and mean 24.4\,\AA{} PAE for phantom linker contacts. (\textbf{D})~Exact full AlphaFold~v6 PAE matrix of multimer-only Q4 discovery \textit{PTCH1} (Q13635, 1,447 residues), clearly distinguishing rigidly coupled domain blocks (dark, $\mathrm{PAE} \le 6\,\text{\AA}$) from uncoupled flexible linkers (pale, $\mathrm{PAE} > 20\,\text{\AA}$).}
   \label{fig:fig1}
 \end{figure}
 
 \section{Calibration \& Permutation Null Audits}
-We executed three independent genome-wide permutation null suites across all four exome cohorts at the exact discovery threshold $\log_{10}\mathrm{BF} > 3.0$ (theoretical Bayes-factor upper bound $\le 0.10\%$):
-\begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Multimer-Only Permutation Nulls (71,268 genes):} Permuting variant coordinates within each gene and applying the exact multimer-only rule ($\log_{10}\mathrm{BF}_{\mathrm{multimer}} > 3.0$ and solo flat/mono $\le 3.0$) produces exactly \textbf{1 / 71,268} false positives ($\mathrm{FPR} = 0.0014\%$, $71\times$ below the $0.10\%$ bound).
-  \item \textbf{Double-Conditioned Beyond-Monomer Nulls (65,303 genes):} Conditioning simultaneously on $M_7$ and $\psi^{\mathrm{mono}*}$ produces \textbf{0 / 65,303} false positives ($\mathrm{FPR} = 0.0000\%$).
+We executed three independent genome-wide permutation null suites across all four exome cohorts at the exact discovery threshold $\log_{10}\mathrm{BF} > 3.0$ (theoretical Bayes-factor upper bound $\le 0.10\%$; Table~\ref{tab:calibration}; Figure~\ref{fig:fig2}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=1.5pt]
+  \item \textbf{Multimer-Only Permutation Nulls (71,268 genes):} Permuting variant coordinates within each gene and applying Eq.~\eqref{eq:strict_mo} produces exactly \textbf{1 / 71,268} false positives ($\mathrm{FPR} = 0.0014\%$, $71\times$ below the $0.10\%$ bound).
+  \item \textbf{Double-Conditioned Beyond-Monomer Nulls (65,303 genes):} Conditioning simultaneously on $M_7$ and $\boldsymbol{\psi}^{\mathrm{mono}*}$ produces \textbf{0 / 65,303} false positives ($\mathrm{FPR} = 0.0000\%$).
   \item \textbf{Cross-Gene Coupled PPI Interactome Nulls (30,397 complexes):} Shuffling interface positions across both chains of heteromeric assemblies produces \textbf{0 / 30,397} false positives ($\mathrm{FPR} = 0.0000\%$).
 \end{enumerate}
 
@@ -176,7 +264,7 @@ We executed three independent genome-wide permutation null suites across all fou
 \caption{\textbf{Four-Cohort Discovery Yield, Solo-Gene Exclusions, Coupled-PPI Audit \& Permutation Null Calibration at $\log_{10}\mathrm{BF} > 3.0$.}}
 \label{tab:calibration}
 \scriptsize
-\renewcommand{\arraystretch}{1.18}
+\renewcommand{\arraystretch}{1.16}
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
@@ -196,22 +284,22 @@ Bipolar (\texttt{q-sBBMR}) & 18,034 & 10 & 10 & \textbf{0} & 0 / 0 & 0 / 7,895 (
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth]{fig2_eight_null_calibration_and_3way_power.png}
+  \includegraphics[width=0.92\linewidth]{fig2_eight_null_calibration_and_3way_power.png}
   \caption{\textbf{Empirical Permutation Null Calibration Across 4 Cohorts \& The 8 Strictly Multimer-Only Discoveries.} (\textbf{A})~Single-gene double-conditioned beyond-monomer permutation tail QQ plots (0/65,303 above $\log_{10}\mathrm{BF}=3.0$). (\textbf{B})~Cross-gene coupled PPI interactome permutation nulls (0/30,397 above $3.0$). (\textbf{C})~Empirical FPR scorecard confirming 1/71,268 (0.0014\%) multimer-only null FP, 0/65,303 beyond-monomer FP, and 0/30,397 coupled-PPI FP---all well below the 0.10\% threshold. (\textbf{D})~Distribution of the 8 strictly multimer-only discoveries across traits (5 Standing Height, 2 IBD, 1 Epilepsy, 0 Bipolar) partitioned into 5 inter-chain interface rescues (Q1--Q3) and 3 PAE rigid-domain rescues (Q4).}
   \label{fig:fig2}
 \end{figure}
 
 \section{Empirical Results \& Biological Findings}
 \subsection{Complete Catalog of All 8 Strictly Multimer-Only Discoveries}
-Across 71,261 gene-trait evaluations spanning $>1.1$ million exomes, enforcing strict exclusion of all solo-gene flat ($\le 3.0$) and monomer 3D ($\le 3.0$) hits isolates exactly \textbf{8} multimer-only discoveries (Table~\ref{tab:eight_hits}; Figure~\ref{fig:fig3}). Every discovery achieves substantial net evidence lift over the stronger solo-gene baseline ($+1.19$ to $+4.92\;\log_{10}\mathrm{BF}$; Figure~\ref{fig:fig6}B), and \textbf{8 / 8 (100\%)} retain multi-variant LOVO $\log_{10}\mathrm{BF} \ge 1.69$ (Figure~\ref{fig:fig3}D), confirming poly-allelic structural convergence rather than single-variant artifacts.
+Across 71,261 gene-trait evaluations spanning $>1.1$ million exomes, enforcing Eq.~\eqref{eq:strict_mo} isolates exactly \textbf{8} multimer-only discoveries (Table~\ref{tab:eight_hits}; Figure~\ref{fig:fig3}). Every discovery achieves substantial net evidence lift over the stronger solo-gene baseline ($+1.19$ to $+4.92\;\log_{10}\mathrm{BF}$; Figure~\ref{fig:fig6}B), and \textbf{8 / 8 (100\%)} retain multi-variant LOVO $\log_{10}\mathrm{BF} \ge 1.69$ (Figure~\ref{fig:fig3}D), confirming poly-allelic structural convergence rather than single-variant artifacts.
 
 \begin{table}[H]
 \centering
 \caption{\textbf{All 8 Strictly Multimer-Only Discoveries ($\log_{10}\mathrm{BF}_{\mathrm{multimer}} > 3.0$, Solo Flat $\le 3.0$ \& Solo Monomer 3D $\le 3.0$).} Every complex is backed by a staged 3D assembly and exact AFv6 PAE heatmap on the interactive portal.}
 \label{tab:eight_hits}
 \footnotesize
-\renewcommand{\arraystretch}{1.18}
-\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3.6pt}
 \begin{tabular}{@{}llllrrrrr@{}}
 \toprule
 \textbf{Complex / Discovery} & \textbf{Trait} & \textbf{Channel} & \textbf{Structure (Bridges)} & \textbf{Flat} & \textbf{Mono} & \textbf{Multimer} & \textbf{Gain} & \textbf{LOVO} \\
@@ -230,7 +318,7 @@ Across 71,261 gene-trait evaluations spanning $>1.1$ million exomes, enforcing s
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth]{fig3_beyond_monomer_ppi_and_homomer_atlas.png}
+  \includegraphics[width=0.92\linewidth]{fig3_beyond_monomer_ppi_and_homomer_atlas.png}
   \caption{\textbf{All 8 Multimer-Only Discoveries Missed by Solo-Gene Flat \& Monomer 3D Meta-Regression.} (\textbf{A})~Multimer-only quadrant plotting $\max(\text{Solo Flat}, \text{Solo Mono 3D}) \le 3.0$ against best multimer/interface/PAE $\log_{10}\mathrm{BF} > 3.0$. (\textbf{B})~Quaternary channel decomposition: 3 Q1 heteromeric PPIs, 1 Q2 homomer assembly, 1 Q3 peptide-binding interface, and 3 Q4 PAE rigid-domain rescues. (\textbf{C})~Head-to-head evidence contrast across Solo Flat, Solo Monomer 3D, and Multimer/PAE channels for all 8 loci (including exact \textit{DHDDS} $+3.005$). (\textbf{D})~Leave-One-Variant-Out (LOVO) audit verifying 8/8 (100\%) retain $\mathrm{LOVO} \ge 1.69$.}
   \label{fig:fig3}
 \end{figure}
@@ -240,7 +328,7 @@ Evaluating the coupled cross-gene interface engine (\texttt{ppi-sBBMR} and \text
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth]{fig4_coupled_cross_gene_ppi_discoveries.png}
+  \includegraphics[width=0.92\linewidth]{fig4_coupled_cross_gene_ppi_discoveries.png}
   \caption{\textbf{Strict Coupled-PPI Stringency Audit (0/60,012 $> 3.0$) \& Inter-Chain (5) vs.\ PAE-Domain (3) Split.} (\textbf{A})~Maximum observed coupled $A\leftrightarrow B$ PPI $\log_{10}\mathrm{BF}$ across all 60,012 tested pairs in each cohort; zero cross into the decisive $> 3.0$ zone (0/30,397 null FP). (\textbf{B})~The 5 pure inter-chain PPI, homomer, and peptide-binding interface discoveries (Q1--Q3). (\textbf{C})~The 3 PAE rigid-domain/inter-domain latch discoveries (Q4). (\textbf{D})~Cohort composition across all 8 multimer-only discoveries.}
   \label{fig:fig4}
 \end{figure}
@@ -258,7 +346,7 @@ Biophysical profiling across all 8 multimer-only complexes (Figure~\ref{fig:fig6
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\linewidth]{fig5_multichain_3d_complex_spotlights.png}
+  \includegraphics[width=0.92\linewidth]{fig5_multichain_3d_complex_spotlights.png}
   \caption{\textbf{Six Flagship Multimer-Only 3D Assemblies (All $> 3.0$ \& Missed by Solo-Gene Flat/Mono 3D).} Multi-chain C$\alpha$ traces (Chain~A cyan; partner chain rose/magenta; yellow dashed inter-chain contact bridges), active variant spheres (coral risk/taller, cyan protective/shorter), exact observed or posterior Bayesian odds ratios / SD shifts, and real AlphaFold~v6 PAE heatmap insets across (\textbf{A})~\textit{DOT1L}$\leftrightarrow$Histone~H4~[P62799] (\texttt{6NJ9}), (\textbf{B})~\textit{CDAN1} Homomer (\texttt{9CVC}), (\textbf{C})~\textit{TFDP2}$\leftrightarrow$\textit{E2F2} (\texttt{Q14209-Q14188}), (\textbf{D})~\textit{DHDDS}$\leftrightarrow$\textit{NUS1} (\texttt{7PAX}, exact $+3.005$), (\textbf{E})~\textit{FURIN} Peptide Interface, and (\textbf{F})~\textit{GLIS2} PAE Latch.}
   \label{fig:fig5}
 \end{figure}
@@ -283,7 +371,7 @@ All 8 multimer-only assemblies (4 multi-chain PDB/AlphaFold-Multimer complexes p
 \vspace{-2pt}
 \begin{center}
 \footnotesize
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.11}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
 \toprule
 \textbf{MCP Tool Name} & \textbf{Capability} \\
